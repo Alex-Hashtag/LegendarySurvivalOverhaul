@@ -1,5 +1,6 @@
 package sfiomn.legendarysurvivaloverhaul.common.integration.sereneseasons;
 
+import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,7 +32,7 @@ public class SereneSeasonsUtil
         if (!hasSeasons(level))
             return Component.translatable("message.legendarysurvivaloverhaul.sereneseasons.no_season_dimension");
 
-        SeasonType seasonType = getSeasonType(level.getBiome(blockPos));
+        SeasonType seasonType = getSeasonType(level.getBiome(Ships.toWorld(level, blockPos)));
         ISeasonState season = SeasonHelper.getSeasonState(level);
         int subSeasonDuration = (int) ((double) season.getSubSeasonDuration() / (double) season.getDayDuration());
 

@@ -25,6 +25,8 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import sfiomn.legendarysurvivaloverhaul.api.wetness.IWetnessAttachment;
 import sfiomn.legendarysurvivaloverhaul.common.integration.curios.CuriosUtil;
 import sfiomn.legendarysurvivaloverhaul.common.integration.meadow.MeadowUtil;
+import sfiomn.legendarysurvivaloverhaul.common.ships.ShipPose;
+import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry;
 import sfiomn.legendarysurvivaloverhaul.util.MathUtil;
@@ -122,6 +124,7 @@ public class WetnessAttachment implements IWetnessAttachment, INBTSerializable<C
             this.addWetness(-10);
 
         BlockPos pos = player.blockPosition();
+        Vec3 feet = player.position();
 
         if (player.getVehicle() != null)
         {
@@ -139,6 +142,7 @@ public class WetnessAttachment implements IWetnessAttachment, INBTSerializable<C
         if (player.getVehicle() != null && !(player.getVehicle() instanceof LivingEntity) && !player.getVehicle().hasImpulse)
         {
             pos = pos.above();
+            feet = feet.add(0, 1, 0);
             if (this.wetness > 0 && level.getFluidState(pos).isEmpty())
                 worldParticles(player, level);
         } else
@@ -147,13 +151,31 @@ public class WetnessAttachment implements IWetnessAttachment, INBTSerializable<C
                 worldParticles(player, level);
         }
 
-        FluidState fluidState = level.getFluidState(pos);
-        BlockState blockState = level.getBlockState(pos);
-        FluidState fluidStateUp = level.getFluidState(pos.above());
+        // Water aboard a ship is in the ship's blocks, and its hull keeps the water of the world out
+        BlockPos fluidPos = pos;
+        double playerY = player.position().y();
+        boolean keptDry = false;
+        ShipPose ship = Ships.aboard(level, feet);
+        if (ship != null)
+        {
+            BlockPos shipPos = ship.blockAt(feet);
+            if (!level.getFluidState(shipPos).isEmpty() || isWaterCauldron(level.getBlockState(shipPos)))
+            {
+                fluidPos = shipPos;
+                playerY = ship.toShip(player.position()).y();
+            } else
+            {
+                keptDry = !player.isInWater() && !player.isInLava();
+            }
+        }
+
+        FluidState fluidState = keptDry ? Fluids.EMPTY.defaultFluidState() : level.getFluidState(fluidPos);
+        BlockState blockState = level.getBlockState(fluidPos);
+        FluidState fluidStateUp = keptDry ? Fluids.EMPTY.defaultFluidState() : level.getFluidState(fluidPos.above());
 
         // If no fluid on the pos of the player (or above if in a boat)
         // only check for raining on pos above player (to avoid issue with half blocks)
-        if (fluidState.isEmpty() && !blockState.is(Blocks.WATER_CAULDRON) && !MeadowUtil.isInWoodenWaterCauldron(blockState))
+        if (fluidState.isEmpty() && !isWaterCauldron(blockState))
         {
             Biome.Precipitation precipitation = WorldUtil.getPrecipitationAt(level, player, pos);
             if (wetness < WETNESS_LIMIT && precipitation == Biome.Precipitation.RAIN)
@@ -169,7 +191,7 @@ public class WetnessAttachment implements IWetnessAttachment, INBTSerializable<C
             {
                 fluid = fluidState.getType();
                 fractionalLevel = MathUtil.invLerp(1, 8, fluidState.getAmount());
-            } else if (blockState.is(Blocks.WATER_CAULDRON) || MeadowUtil.isInWoodenWaterCauldron(blockState))
+            } else if (isWaterCauldron(blockState))
             {
                 fluid = Fluids.WATER;
                 if (blockState.hasProperty(LayeredCauldronBlock.LEVEL))
@@ -177,7 +199,7 @@ public class WetnessAttachment implements IWetnessAttachment, INBTSerializable<C
             }
 
             // if player is out of water
-            if (((float) player.position().y()) > ((float) pos.getY()) + fractionalLevel + 0.0625f)
+            if (((float) playerY) > ((float) fluidPos.getY()) + fractionalLevel + 0.0625f)
                 return;
 
             // add the amount of fluid in the upper block as well
@@ -194,6 +216,11 @@ public class WetnessAttachment implements IWetnessAttachment, INBTSerializable<C
                 this.addWetness(Math.round(Config.Baked.wetnessFluidIncrease * fractionalLevel));
             }
         }
+    }
+
+    private static boolean isWaterCauldron(BlockState state)
+    {
+        return state.is(Blocks.WATER_CAULDRON) || MeadowUtil.isInWoodenWaterCauldron(state);
     }
 
     private void worldParticles(Player player, Level level)

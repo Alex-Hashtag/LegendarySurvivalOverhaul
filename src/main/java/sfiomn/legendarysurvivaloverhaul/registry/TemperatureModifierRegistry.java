@@ -17,8 +17,6 @@ import sfiomn.legendarysurvivaloverhaul.common.integration.terrafirmacraft.Terra
 import sfiomn.legendarysurvivaloverhaul.common.temperature.*;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.attribute.CoatAttributeModifier;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.attribute.ItemAttributeModifier;
-import sfiomn.legendarysurvivaloverhaul.common.temperature.dynamic.MountDynamicModifier;
-import sfiomn.legendarysurvivaloverhaul.common.temperature.dynamic.TemperatureResistanceModifier;
 
 public class TemperatureModifierRegistry
 {
@@ -36,6 +34,7 @@ public class TemperatureModifierRegistry
     public static final DeferredHolder<ModifierBase, ModifierBase> ATTRIBUTE = MODIFIERS.register("attribute", AttributeModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> BIOME = MODIFIERS.register("biome", BiomeModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> BLOCKS = MODIFIERS.register("blocks", BlockModifier::new);
+    public static final DeferredHolder<ModifierBase, ModifierBase> BODY_HEAT = MODIFIERS.register("body_heat", BodyHeatModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> DIMENSION = MODIFIERS.register("dimension", DimensionModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> MOUNT = MODIFIERS.register("mount", MountModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> FREEZE = MODIFIERS.register("freeze", FreezeModifier::new);
@@ -51,8 +50,6 @@ public class TemperatureModifierRegistry
     public static final DeferredHolder<ModifierBase, ModifierBase> WORLD_TEMPERATURE_TERRA_FIRMA_CRAFT = MODIFIERS.register("integration/world_temp_tfc", TerraFirmaCraftModifier::new);
     public static final DeferredRegister<DynamicModifierBase> DYNAMIC_MODIFIERS =
             DeferredRegister.create(DYNAMIC_MODIFIERS_KEY, LegendarySurvivalOverhaul.MOD_ID);
-    public static final DeferredHolder<DynamicModifierBase, DynamicModifierBase> TEMPERATURE_RESISTANCE = DYNAMIC_MODIFIERS.register("temperature_resistance", TemperatureResistanceModifier::new);
-    public static final DeferredHolder<DynamicModifierBase, DynamicModifierBase> MOUNT_DYNAMIC = DYNAMIC_MODIFIERS.register("mount_dynamic", MountDynamicModifier::new);
     public static final DeferredRegister<AttributeModifierBase> ITEM_ATTRIBUTE_MODIFIERS =
             DeferredRegister.create(ITEM_ATTRIBUTE_MODIFIERS_KEY, LegendarySurvivalOverhaul.MOD_ID);
     public static final DeferredHolder<AttributeModifierBase, AttributeModifierBase> ITEM_ATTRIBUTE = ITEM_ATTRIBUTE_MODIFIERS.register("item_attribute", ItemAttributeModifier::new);

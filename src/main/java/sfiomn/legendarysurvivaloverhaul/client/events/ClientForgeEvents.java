@@ -23,6 +23,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.BonemealEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.TemperatureConsequence;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonThirstBlock;
 import sfiomn.legendarysurvivaloverhaul.api.thirst.ThirstUtil;
@@ -37,7 +38,6 @@ import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.network.payloads.DrinkBlockFluidMessage;
 import sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry;
 import sfiomn.legendarysurvivaloverhaul.registry.KeyMappingRegistry;
-import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
 import sfiomn.legendarysurvivaloverhaul.util.AttachmentUtil;
 
 import java.util.ListIterator;
@@ -137,8 +137,8 @@ public class ClientForgeEvents
         if (event.getName().equals(VanillaGuiLayers.FOOD_LEVEL))
         {
 
-            // Cancel the vanilla food rendering when cold hunger effect active (the mod redraws a custom food bar)
-            if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.hasEffect(MobEffectRegistry.COLD_HUNGER))
+            // Cancel the vanilla food rendering when the cold makes the player hungry (the mod redraws a custom food bar)
+            if (Minecraft.getInstance().player != null && AttachmentUtil.getTempAttachment(Minecraft.getInstance().player).hasConsequence(TemperatureConsequence.COLD_HUNGER))
                 event.setCanceled(true);
         }
     }

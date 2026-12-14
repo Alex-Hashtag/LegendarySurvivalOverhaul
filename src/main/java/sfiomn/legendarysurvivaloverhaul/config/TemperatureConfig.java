@@ -1,6 +1,7 @@
 package sfiomn.legendarysurvivaloverhaul.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import sfiomn.legendarysurvivaloverhaul.util.EnumUtil;
 
 import java.util.List;
 
@@ -8,6 +9,16 @@ public class TemperatureConfig
 {
     public final ModConfigSpec.BooleanValue temperatureEnabled;
     public final ModConfigSpec.IntValue tempTickTime;
+    public final ModConfigSpec.DoubleValue referenceTemperatureDelta;
+    public final ModConfigSpec.IntValue blockTemperatureRefreshInterval;
+    public final ModConfigSpec.EnumValue<EnumUtil.BlockTemperatureEngine> blockTemperatureEngine;
+    public final ModConfigSpec.EnumValue<EnumUtil.SourceAggregation> indexedSourceAggregation;
+    public final ModConfigSpec.EnumValue<EnumUtil.DistanceFalloff> indexedDistanceFalloff;
+    public final ModConfigSpec.BooleanValue indexedWallsBlockHeat;
+    public final ModConfigSpec.DoubleValue indexedSaturationLimit;
+    public final ModConfigSpec.IntValue indexedDefaultSourceRadius;
+    public final ModConfigSpec.IntValue indexScanSectionsPerTick;
+    public final ModConfigSpec.IntValue indexReconcileSectionsPerTick;
     public final ModConfigSpec.DoubleValue minTemperatureModification;
     public final ModConfigSpec.DoubleValue maxTemperatureModification;
     public final ModConfigSpec.BooleanValue dangerousHeatTemperature;
@@ -63,6 +74,8 @@ public class TemperatureConfig
 
     public final ModConfigSpec.DoubleValue playerHuddlingModifier;
     public final ModConfigSpec.IntValue playerHuddlingRadius;
+    public final ModConfigSpec.DoubleValue bodyHeatModifier;
+    public final ModConfigSpec.IntValue bodyHeatMaxVolume;
 
     public final ModConfigSpec.DoubleValue heatingCoat1Modifier;
     public final ModConfigSpec.DoubleValue heatingCoat2Modifier;
@@ -75,6 +88,10 @@ public class TemperatureConfig
     public final ModConfigSpec.DoubleValue thermalCoat1Modifier;
     public final ModConfigSpec.DoubleValue thermalCoat2Modifier;
     public final ModConfigSpec.DoubleValue thermalCoat3Modifier;
+
+    public final ModConfigSpec.DoubleValue resistanceSpeedReduction;
+    public final ModConfigSpec.DoubleValue maxResistanceSpeedReduction;
+    public final ModConfigSpec.BooleanValue resistanceSlowsRecovery;
 
     public final ModConfigSpec.DoubleValue tfcItemHeatMultiplier;
     public final ModConfigSpec.DoubleValue tfcTemperatureMultiplier;
@@ -127,18 +144,18 @@ public class TemperatureConfig
 
         builder.push("secondary_effects");
         heatTemperatureSecondaryEffects = builder
-                .comment(" If enabled, players will also receive other effects from their current temperature state.",
+                .comment(" If enabled, players will also suffer other consequences of their current temperature state.",
                         " If the player is too hot, hydration will deplete faster.")
                 .define("Heat Temperature Secondary Effects", true);
         coldTemperatureSecondaryEffects = builder
-                .comment(" If enabled, players will also receive other effects from their current temperature state.",
+                .comment(" If enabled, players will also suffer other consequences of their current temperature state.",
                         " If the player is too cold, hunger will deplete faster.")
                 .define("Cold Temperature Secondary Effects", true);
         heatThirstEffectModifier = builder
-                .comment(" How much thirst exhaustion will be added every 50 ticks with no amplification effect, when the player suffers from heat.")
+                .comment(" How much thirst exhaustion will be added every 50 ticks when the player is too hot.")
                 .defineInRange("Heat Thirst Effect Modifier", 0.2d, 0, 1000.0d);
         coldHungerEffectModifier = builder
-                .comment(" How much food exhaustion will be added every 50 ticks with no amplification effect, when the player suffers from frostbite.",
+                .comment(" How much food exhaustion will be added every 50 ticks when the player is too cold.",
                         " As reference, the hunger effect add 0.025 food exhaustion every 50 ticks.")
                 .defineInRange("Cold Hunger Modifier", 0.1d, 0, 1000.0d);
         builder.pop();
@@ -177,6 +194,17 @@ public class TemperatureConfig
         playerHuddlingRadius = builder
                 .comment(" The radius, in blocks, around which players will add to each other's temperature.")
                 .defineInRange("Player Huddling Radius", 1, 0, 10);
+        builder.pop();
+
+        builder.push("body-heat");
+        bodyHeatModifier = builder
+                .comment(" How much the player's own body heat increases their temperature in a space just big enough for them.",
+                        " The bigger the enclosed space, the smaller the increase. 0 deactivates it.")
+                .defineInRange("Body Heat Modifier", 3.0, 0, 1000);
+        bodyHeatMaxVolume = builder
+                .comment(" The biggest enclosed space, in blocks of air, the player can warm up with their body heat. 0 deactivates it.",
+                        " Any opening, like an open door, lets the heat out. For example, a 3x3 room 3 blocks high has a volume of 27.")
+                .defineInRange("Body Heat Maximum Volume", 30, 0, 512);
         builder.pop();
 
         builder.push("biomes");
@@ -250,23 +278,40 @@ public class TemperatureConfig
                 .defineInRange("Shade Time Modifier Threshold", 9.0, 0, 10000);
         builder.pop();
 
-        builder.comment(" Temperature coat adds temperature effects on armors by using the sewing table.",
-                        " Adaptive means the coating will maintain the player's temperature temperate.")
+        builder.comment(" The heat, cold and thermal resistances (coats, armors, curios, potions, mounts) insulate the player:",
+                        " they don't change the temperature the player goes to, they slow down how fast the body temperature gets there.",
+                        " Heat resistance slows it down when getting hotter, cold resistance when getting colder, thermal resistance both.")
+                .push("resistance");
+        resistanceSpeedReduction = builder
+                .comment(" How much each point of resistance slows down the body temperature, in percentage of its normal speed.")
+                .defineInRange("Speed Reduction Per Resistance Point", 4.0d, 0.0d, 100.0d);
+        maxResistanceSpeedReduction = builder
+                .comment(" The most the resistances can slow down the body temperature, in percentage of its normal speed.",
+                        " At 96, the body temperature changes at 4% of its normal speed. At 100, it doesn't change at all.")
+                .defineInRange("Maximum Speed Reduction", 96.0d, 0.0d, 100.0d);
+        resistanceSlowsRecovery = builder
+                .comment(" If enabled, the resistances also slow down the way back to the normal temperature,",
+                        " like cooling down after being too hot with cold resistance.")
+                .define("Resistance Slows Recovery", false);
+        builder.pop();
+
+        builder.comment(" Temperature coats add resistance points on armors by using the sewing table.",
+                        " See the resistance section for what each point does.")
                 .push("coat");
 
-        builder.comment(" Add a heating resistance on armors.").push("heating");
+        builder.comment(" Cold resistance points, slows down getting colder.").push("heating");
         heatingCoat1Modifier = builder.defineInRange("Heating Coat I", 2.0d, 0, 1000.0d);
         heatingCoat2Modifier = builder.defineInRange("Heating Coat II", 3.0d, 0, 1000.0d);
         heatingCoat3Modifier = builder.defineInRange("Heating Coat III", 4.0d, 0, 1000.0d);
         builder.pop();
 
-        builder.comment(" Add a cooling resistance on armors.").push("cooling");
+        builder.comment(" Heat resistance points, slows down getting hotter.").push("cooling");
         coolingCoat1Modifier = builder.defineInRange("Cooling Coat I", 2.0d, 0, 1000.0d);
         coolingCoat2Modifier = builder.defineInRange("Cooling Coat II", 3.0d, 0, 1000.0d);
         coolingCoat3Modifier = builder.defineInRange("Cooling Coat III", 4.0d, 0, 1000.0d);
         builder.pop();
 
-        builder.comment(" Add a temperature resistance on armors that can both heat and cool the player.")
+        builder.comment(" Thermal resistance points, slows down getting both hotter and colder.")
                 .push("thermal");
         thermalCoat1Modifier = builder.defineInRange("Thermal Coat I", 2.0d, 0, 1000.0d);
         thermalCoat2Modifier = builder.defineInRange("Thermal Coat II", 3.0d, 0, 1000.0d);
@@ -300,12 +345,65 @@ public class TemperatureConfig
                 .defineInRange("Temperature Tick Time", 20, 5, Integer.MAX_VALUE);
         maxTemperatureModification = builder
                 .comment(" Maximum amount of temperature the player's temperature can be modified at each temperature tick time.",
-                        " Correspond to the amount of temperature given when temperature difference is maximum, meaning 40.")
+                        " Correspond to the amount of temperature given when temperature difference is maximum, meaning the Reference Temperature Delta.")
                 .defineInRange("Maximum Temperature Modification", 1, 0.1, Integer.MAX_VALUE);
         minTemperatureModification = builder
                 .comment(" Minimum amount of temperature the player's temperature can be modified at each temperature tick time.",
                         " Correspond to the amount of temperature given when there is no temperature difference")
                 .defineInRange("Minimum Temperature Modification", 0.2, 0.1, Integer.MAX_VALUE);
+        referenceTemperatureDelta = builder
+                .comment(" Temperature difference between the player and the target temperature for which the Maximum Temperature Modification is given.",
+                        " Smaller differences give proportionally less, down to the Minimum Temperature Modification.",
+                        " It sets how fast the body temperature moves, it isn't a limit of the temperature.")
+                .defineInRange("Reference Temperature Delta", 40.0, 1.0, 1000.0);
+        blockTemperatureRefreshInterval = builder
+                .comment(" Amount of time in ticks between 2 searches of the heat and cold source blocks around a player, the expensive part of the temperature.",
+                        " Everything else (weather, fire, sprint, wetness...) is still computed at every temperature tick time.",
+                        " Players are spread over the interval so they aren't all computed on the same tick,",
+                        " and the search is done at once after a dimension change or a teleport.",
+                        " Frostbite and heat stroke damage the player every 50 ticks. 0 searches at every temperature tick time.")
+                .defineInRange("Block Temperature Refresh Interval", 50, 0, 1200);
+        builder.pop();
+
+        builder.comment(" How the temperature of heat and cold source blocks around the player is computed.").push("block-sources");
+        blockTemperatureEngine = builder
+                .comment(" LEGACY: the temperature spreads from the player like a flood fill, stopped by walls, weaker with distance and outside.",
+                        " INDEXED: the heat and cold sources of the loaded chunks are indexed per chunk section, and each source counts",
+                        " in its radius like the legacy engine, but the search is only run near a source. Much faster.",
+                        " Near the moving structures of Create Aeronautics, INDEXED is always used: LEGACY can't see their blocks.")
+                .defineEnum("Block Temperature Engine", EnumUtil.BlockTemperatureEngine.INDEXED);
+        indexedSourceAggregation = builder
+                .comment(" INDEXED engine only. How the sources around the player are combined.",
+                        " LEGACY_SHAPED: like the legacy engine, the strongest hot and cold sources plus a small logarithmic bonus for the others.",
+                        " RAW_SUM: the plain sum of every source, a lava lake gets very hot.",
+                        " SATURATING: the plain sum, limited to plus or minus the Indexed Saturation Limit.")
+                .defineEnum("Indexed Source Aggregation", EnumUtil.SourceAggregation.LEGACY_SHAPED);
+        indexedDistanceFalloff = builder
+                .comment(" INDEXED engine only. How the sources get weaker with distance.",
+                        " LEGACY_CURVE: same as the legacy engine, stays strong longer then fades faster near the radius.",
+                        " LINEAR: fades regularly until the radius.",
+                        " NONE: full temperature in the whole cube of the radius, the outside, water and up multipliers are ignored.")
+                .defineEnum("Indexed Distance Falloff", EnumUtil.DistanceFalloff.LEGACY_CURVE);
+        indexedWallsBlockHeat = builder
+                .comment(" INDEXED engine only. Whether the walls stop the heat, which then has to go around them, like the legacy engine.",
+                        " If disabled, the heat goes straight through the walls, which is faster near many sources, but the Nether gets a lot hotter.")
+                .define("Indexed Walls Block Heat", true);
+        indexedSaturationLimit = builder
+                .comment(" INDEXED engine with SATURATING aggregation only. Largest temperature the block sources can give, hot or cold.")
+                .defineInRange("Indexed Saturation Limit", 30.0, 0.0, 1000.0);
+        indexedDefaultSourceRadius = builder
+                .comment(" INDEXED engine only. Radius in blocks a source block counts in, for the temperature blocks with no radius",
+                        " in their json. 0 uses the Temperature Influence Maximum Distance - 1.")
+                .defineInRange("Indexed Default Source Radius", 0, 0, 64);
+        indexScanSectionsPerTick = builder
+                .comment(" INDEXED engine only. Most chunk sections (16x16x16 blocks) of newly loaded chunks read for sources per level tick.",
+                        " Sections without any source block are skipped, 32 of them count as one.",
+                        " Sections not scanned yet don't count in the temperature.")
+                .defineInRange("Index Scan Sections Per Tick", 64, 1, 4096);
+        indexReconcileSectionsPerTick = builder
+                .comment(" INDEXED engine only. Most chunk sections near players scanned again per level tick, to catch block changes",
+                        " the index wasn't told about (pistons, some mods). 0 deactivates it.")
+                .defineInRange("Index Reconcile Sections Per Tick", 4, 0, 256);
         builder.pop();
         builder.pop();
 

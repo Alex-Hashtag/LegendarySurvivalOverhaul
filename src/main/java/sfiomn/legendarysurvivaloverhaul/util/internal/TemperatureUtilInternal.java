@@ -14,12 +14,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonTemperatureConsumable;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonTemperatureConsumableBlock;
 import sfiomn.legendarysurvivaloverhaul.api.data.manager.TemperatureDataManager;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.*;
 import sfiomn.legendarysurvivaloverhaul.common.attachments.temperature.TemperatureAttachment;
+import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.BlockModifier;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.registry.AttributeRegistry;
 import sfiomn.legendarysurvivaloverhaul.util.AttributeBuilder;
@@ -60,8 +64,26 @@ public class TemperatureUtilInternal implements ITemperatureUtil
         equipmentSlotTemperatureUuid.put(EquipmentSlot.OFFHAND, UUID.fromString("389caa2f-2c18-49da-b521-b53cc5713e14"));
     }
 
+    /**
+     * Receives the influence of each modifier while a target temperature is computed.
+     */
+    @FunctionalInterface
+    public interface InfluenceListener
+    {
+        void accept(ResourceLocation modifierId, boolean dynamic, float worldInfluence, float playerInfluence);
+    }
+
     @Override
     public float getPlayerTargetTemperature(Player player)
+    {
+        if (!player.getMainHandItem().is(Items.DEBUG_STICK))
+            return calculatePlayerTargetTemperature(player, null);
+
+        return calculatePlayerTargetTemperature(player, (modifierId, dynamic, worldInfluence, playerInfluence) ->
+                LegendarySurvivalOverhaul.LOGGER.info("{} : {}world influence={}, {}player influence={}", modifierId, dynamic ? "dynamic " : "", worldInfluence, dynamic ? "dynamic " : "", playerInfluence));
+    }
+
+    public static float calculatePlayerTargetTemperature(Player player, @Nullable InfluenceListener listener)
     {
         float sum = 0.0f;
         Level world = player.getCommandSenderWorld();
@@ -72,10 +94,8 @@ public class TemperatureUtilInternal implements ITemperatureUtil
             ModifierBase modifier = holder.get();
             float worldInfluence = modifier.getWorldInfluence(player, world, pos);
             float playerInfluence = modifier.getPlayerInfluence(player);
-            if (player.getMainHandItem().is(Items.DEBUG_STICK))
-            {
-                LegendarySurvivalOverhaul.LOGGER.info("{} : world influence={}, player influence={}", holder.getId(), worldInfluence, playerInfluence);
-            }
+            if (listener != null)
+                listener.accept(holder.getId(), false, worldInfluence, playerInfluence);
 
             sum += worldInfluence + playerInfluence;
         }
@@ -86,27 +106,40 @@ public class TemperatureUtilInternal implements ITemperatureUtil
             DynamicModifierBase dynamicModifier = holder.get();
             float worldInfluence = dynamicModifier.applyDynamicWorldInfluence(player, world, pos, sum, dynamicModification);
             float playerInfluence = dynamicModifier.applyDynamicPlayerInfluence(player, sum, dynamicModification);
-            if (player.getMainHandItem().is(Items.DEBUG_STICK))
-            {
-                LegendarySurvivalOverhaul.LOGGER.info("{} : dynamic world influence={}, dynamic player influence={}", holder.getId(), worldInfluence, playerInfluence);
-            }
+            if (listener != null)
+                listener.accept(holder.getId(), true, worldInfluence, playerInfluence);
 
             dynamicModification += worldInfluence + playerInfluence;
         }
         sum += dynamicModification;
+        if (!Float.isFinite(sum))
+        {
+            LegendarySurvivalOverhaul.LOGGER.warn("Non finite target temperature for {}, using the normal temperature", player.getName().getString());
+            return TemperatureEnum.NORMAL.getValue();
+        }
         return MathUtil.round(sum, 1);
     }
 
     @Override
     public float getWorldTemperature(Level world, BlockPos pos)
     {
+        return calculateWorldTemperature(world, pos, null);
+    }
+
+    /**
+     * @param blockPos position in the world, or of a block of a ship: it's then the temperature where the ship is
+     * @param exact    exact position of what's there if known, more accurate near ships
+     */
+    public static float calculateWorldTemperature(Level world, BlockPos blockPos, @Nullable Vec3 exact)
+    {
+        BlockPos pos = Ships.toWorld(world, blockPos);
         float sum = 0.0f;
 
         for (var holder : MODIFIERS.getEntries())
         {
             ModifierBase modifier = holder.get();
             // LegendarySurvivalOverhaul.LOGGER.debug("tmp influence : " + modifier.getRegistryName() + ", " + modifier.getWorldInfluence(world, pos));
-            sum += modifier.getWorldInfluence(null, world, pos);
+            sum += modifier instanceof BlockModifier blocks ? blocks.calculate(world, blockPos, exact) : modifier.getWorldInfluence(null, world, pos);
         }
 
         float dynamicModification = 0.0f;
@@ -239,7 +272,7 @@ public class TemperatureUtilInternal implements ITemperatureUtil
     @Override
     public float clampTemperature(float temperature)
     {
-        return Mth.clamp(temperature, TemperatureEnum.getMin(), TemperatureEnum.getMax());
+        return TemperatureBounds.clampBody(temperature);
     }
 
     @Override

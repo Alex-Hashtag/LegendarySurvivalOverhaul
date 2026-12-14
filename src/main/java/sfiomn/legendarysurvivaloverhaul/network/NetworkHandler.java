@@ -39,6 +39,9 @@ public class NetworkHandler
         reg.playBidirectional(DrinkBlockFluidMessage.TYPE, DrinkBlockFluidMessage.STREAM_CODEC,
                 new DirectionalPayloadHandler<>(DrinkBlockFluidMessage::handle, DrinkBlockFluidMessage::handle));
 
+        reg.playToClient(TemperatureDebugTextPayload.TYPE, TemperatureDebugTextPayload.STREAM_CODEC, TemperatureDebugTextPayload::handle);
+        reg.playToClient(TemperatureDebugViewPayload.TYPE, TemperatureDebugViewPayload.STREAM_CODEC, TemperatureDebugViewPayload::handle);
+
         reg.playToServer(HealBodyPartPayload.TYPE, HealBodyPartPayload.STREAM_CODEC, HealBodyPartPayload::handle);
 
         reg.playBidirectional(SyncTemperatureConsumablesPayload.TYPE, SyncTemperatureConsumablesPayload.STREAM_CODEC,

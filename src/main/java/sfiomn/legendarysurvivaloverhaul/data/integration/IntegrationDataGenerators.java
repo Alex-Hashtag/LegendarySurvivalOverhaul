@@ -15,6 +15,8 @@ public final class IntegrationDataGenerators
     public static void addIntegrationProviders(GatherDataEvent event, DataGenerator gen, PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider, ExistingFileHelper existingFileHelper)
     {
 
+        gen.addProvider(event.includeServer(), new AeronauticsTemperatureProvider(packOutput, lookupProvider, existingFileHelper));
+        gen.addProvider(event.includeServer(), new SimulatedTemperatureProvider(packOutput, lookupProvider, existingFileHelper));
         gen.addProvider(event.includeServer(), new AlexsMobsTemperatureProvider(packOutput, lookupProvider, existingFileHelper));
         gen.addProvider(event.includeServer(), new AquamiraeTemperatureProvider(packOutput, lookupProvider, existingFileHelper));
         gen.addProvider(event.includeServer(), new ArtifactsTemperatureProvider(packOutput, lookupProvider, existingFileHelper));

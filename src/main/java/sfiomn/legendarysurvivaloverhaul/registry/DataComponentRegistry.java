@@ -50,6 +50,9 @@ public class DataComponentRegistry
                 TemperatureData::new
         );
 
+        // In ticks, more often than the temperature of the player as the thermometer is what the player looks at
+        private static final int THERMOMETER_INTERVAL = 5;
+
         public TemperatureData()
         {
             this(TemperatureEnum.NORMAL.getValue(), 0L);
@@ -67,7 +70,7 @@ public class DataComponentRegistry
 
         public boolean shouldUpdate(long currentTick)
         {
-            return (currentTick - this.updateTick) > 10;
+            return Math.abs(currentTick - this.updateTick) >= THERMOMETER_INTERVAL;
         }
     }
 }

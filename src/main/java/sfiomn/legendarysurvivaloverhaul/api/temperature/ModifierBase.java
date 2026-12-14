@@ -42,6 +42,7 @@ public abstract class ModifierBase
      *
      * Armor
      * Sprinting
+     * Body Heat
      * Temporary
      */
 

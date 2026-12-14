@@ -33,11 +33,17 @@ public enum TemperatureEnum
         return this.value;
     }
 	
+	/**
+	 * Lower end of the temperature scale shown by the HUD and the thermometer. Not a storage limit, see {@link TemperatureBounds}.
+	 */
 	public static float getMin()
 	{
 		return 0;
 	}
-	
+
+	/**
+	 * Upper end of the temperature scale shown by the HUD and the thermometer. Not a storage limit, see {@link TemperatureBounds}.
+	 */
 	public static float getMax()
 	{
 		return 40;

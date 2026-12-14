@@ -27,8 +27,6 @@ public class SoundRegistry
 
     public static final DeferredHolder<SoundEvent, ? extends SoundEvent> HEADSHOT = registerSoundEvent("headshot");
     public static final DeferredHolder<SoundEvent, ? extends SoundEvent> HEAL_BODY_PART = registerSoundEvent("heal_body_part");
-    public static final DeferredHolder<SoundEvent, ? extends SoundEvent> HARD_FALLING_HURT = registerSoundEvent("hard_falling_hurt");
-    public static final DeferredHolder<SoundEvent, ? extends SoundEvent> HEADACHE_HEARTBEAT = registerSoundEvent("headache_heartbeat");
 
     // Limb penalties. PLACEHOLDERS: sounds.json points them to existing sounds until the real ones are made
     public static final DeferredHolder<SoundEvent, ? extends SoundEvent> LIMB_EAR_RINGING = registerSoundEvent("limb_ear_ringing");

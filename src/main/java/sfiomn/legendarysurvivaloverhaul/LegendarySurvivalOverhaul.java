@@ -95,6 +95,7 @@ public class LegendarySurvivalOverhaul
     public static boolean weather2Loaded = false;
     public static boolean medsandherbsLoaded = false;
     public static boolean crayfishFurnitureLoaded = false;
+    public static boolean sableLoaded = false;
 
     public static Path configPath = FMLPaths.CONFIGDIR.get();
     public static Path modConfigPath = Paths.get(configPath.toAbsolutePath().toString(), "legendarysurvivaloverhaul");
@@ -161,6 +162,10 @@ public class LegendarySurvivalOverhaul
 
         weather2Loaded = ModList.get().isLoaded("weather2");
         surviveLoaded = ModList.get().isLoaded("survive");
+        sableLoaded = ModList.get().isLoaded("sable");
+
+        if (sableLoaded)
+            LOGGER.debug("Sable is loaded, enabling compatibility with its moving structures");
 
         if (sereneSeasonsLoaded)
             LOGGER.debug("Serene Seasons is loaded, enabling compatibility");

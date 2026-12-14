@@ -109,26 +109,6 @@
       }
     ]
   },
-  "hard_falling_hurt": {
-    "category": "neutral",
-    "subtitle": "sounds.legendarysurvivaloverhaul.hard_falling_hurt",
-    "sounds": [
-      {
-        "name": "legendarysurvivaloverhaul:hard_falling_hurt",
-        "stream": true
-      }
-    ]
-  },
-  "headache_heartbeat": {
-    "category": "neutral",
-    "subtitle": "sounds.legendarysurvivaloverhaul.headache_heartbeat",
-    "sounds": [
-      {
-        "name": "legendarysurvivaloverhaul:headache_heartbeat",
-        "stream": true
-      }
-    ]
-  },
   "panting": {
     "category": "neutral",
     "subtitle": "sounds.legendarysurvivaloverhaul.panting",

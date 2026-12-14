@@ -12,6 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.common.integration.sereneseasons.SereneSeasonsUtil;
+import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
 
 
 public class SeasonalCalendarSeasonTypeProperty implements ClampedItemPropertyFunction
@@ -43,7 +44,7 @@ public class SeasonalCalendarSeasonTypeProperty implements ClampedItemPropertyFu
                     if (!SereneSeasonsUtil.hasSeasons(level))
                         return 0.9f;
 
-                    SereneSeasonsUtil.SeasonType seasonType = SereneSeasonsUtil.getSeasonType(level.getBiome(holder.blockPosition()));
+                    SereneSeasonsUtil.SeasonType seasonType = SereneSeasonsUtil.getSeasonType(level.getBiome(Ships.toWorld(level, holder.blockPosition())));
                     d0 = seasonType.propertyValue;
 
                 } else if (LegendarySurvivalOverhaul.eclipticSeasonsLoaded)

@@ -104,3 +104,10 @@ type = "optional"
 versionRange = "[0.11.2.1.1,)"
 ordering = "BEFORE"
 side = "BOTH"
+
+[[dependencies.${ mod_id }]]
+modId = "sable"
+type = "optional"
+versionRange = "[0,)"
+ordering = "BEFORE"
+side = "BOTH"

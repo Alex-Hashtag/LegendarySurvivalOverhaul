@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.TemperatureConsequence;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonThirstConsumable;
 import sfiomn.legendarysurvivaloverhaul.api.data.manager.ThirstDataManager;
@@ -120,9 +121,9 @@ public class RenderThirstGui
             int left = width / 2 + 91 + Config.Baked.hydrationBarOffsetX;
             int top = height - rightHeight + Config.Baked.hydrationBarOffsetY;
             boolean hasThirstEffect = player.hasEffect(MobEffectRegistry.THIRST);
-            boolean hasHeatThirstEffect = player.hasEffect(MobEffectRegistry.HEAT_THIRST);
-            ThirstEffect thirstEffect = ThirstEffect.getEffect(hasThirstEffect, hasHeatThirstEffect);
-            ThirstEffect targetThirstEffect = ThirstEffect.getEffect(hasThirstEffect || heldItemThirst, hasHeatThirstEffect);
+            boolean hasHeatThirst = AttachmentUtil.getTempAttachment(player).hasConsequence(TemperatureConsequence.HEAT_THIRST);
+            ThirstEffect thirstEffect = ThirstEffect.getEffect(hasThirstEffect, hasHeatThirst);
+            ThirstEffect targetThirstEffect = ThirstEffect.getEffect(hasThirstEffect || heldItemThirst, hasHeatThirst);
 
             // Draw exhaustion bar
             if (Config.Baked.hydrationExhaustionDisplayed) {
@@ -248,15 +249,15 @@ public class RenderThirstGui
         }
 
         // Method to get the appropriate effect based on player's status
-        public static ThirstEffect getEffect(boolean hasThirstEffect, boolean hasHeatThirstEffect)
+        public static ThirstEffect getEffect(boolean hasThirstEffect, boolean hasHeatThirst)
         {
-            if (hasThirstEffect && hasHeatThirstEffect)
+            if (hasThirstEffect && hasHeatThirst)
             {
                 return BOTH;
             } else if (hasThirstEffect)
             {
                 return THIRST;
-            } else if (hasHeatThirstEffect)
+            } else if (hasHeatThirst)
             {
                 return HEAT_THIRST;
             } else

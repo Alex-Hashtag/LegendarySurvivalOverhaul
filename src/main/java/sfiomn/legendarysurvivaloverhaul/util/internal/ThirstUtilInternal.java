@@ -24,6 +24,7 @@ import sfiomn.legendarysurvivaloverhaul.api.thirst.IThirstUtil;
 import sfiomn.legendarysurvivaloverhaul.api.thirst.ThirstUtil;
 import sfiomn.legendarysurvivaloverhaul.common.attachments.thirst.ThirstAttachment;
 import sfiomn.legendarysurvivaloverhaul.common.integration.curios.CuriosUtil;
+import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry;
 import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
@@ -188,6 +189,7 @@ public class ThirstUtilInternal implements IThirstUtil
 
         // Check if player is looking up, if it's raining, if they can see sky, and if drinkFromRain is enabled
         if (player.getViewXRot(1.0f) < -60.0f && player.level().isRainingAt(player.blockPosition().above()) &&
+                !Ships.isCovered(player.level(), player.getEyePosition()) &&
                 ThirstDataManager.getBlock(rain) != null)
         {
             //Drinking rain

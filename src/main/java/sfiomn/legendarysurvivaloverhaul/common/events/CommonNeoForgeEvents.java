@@ -11,7 +11,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -45,7 +44,6 @@ import net.neoforged.bus.api.EventPriority;
 //import net.neoforged.neoforge.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
-import sfiomn.legendarysurvivaloverhaul.api.ModDamageTypes;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyDamageUtil;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyPartEnum;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.DamageDistributionEnum;
@@ -296,25 +294,6 @@ public class CommonNeoForgeEvents
                 ThirstUtil.addExhaustion(player, (float) Config.Baked.onAttackHydrationExhaustion);
                 player.causeFoodExhaustion((float) Config.Baked.onAttackFoodExhaustion);
             }
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onEntityHurt(LivingIncomingDamageEvent event) {
-        if (!event.getSource().is(DamageTypes.FALL) &&
-            !event.getSource().is(DamageTypes.STARVE) &&
-            !event.getSource().is(DamageTypes.FREEZE) &&
-            !event.getSource().is(DamageTypes.DROWN) &&
-            !event.getSource().is(ModDamageTypes.DEHYDRATION) &&
-            !event.getSource().is(ModDamageTypes.HYPOTHERMIA) &&
-            !event.getSource().is(ModDamageTypes.HYPERTHERMIA) && event.getEntity().hasEffect(MobEffectRegistry.VULNERABILITY)) {
-
-            event.setAmount(event.getAmount() * (1 + 0.2f * Objects.requireNonNull(event.getEntity().getEffect(MobEffectRegistry.VULNERABILITY)).getAmplifier() + 1));
-
-        } else if (event.getSource().is(DamageTypes.FALL) && event.getEntity().hasEffect(MobEffectRegistry.HARD_FALLING)) {
-
-            event.setAmount(event.getAmount() * (1 + 0.2f * Objects.requireNonNull(event.getEntity().getEffect(MobEffectRegistry.HARD_FALLING)).getAmplifier() + 1));
-            event.getEntity().level().playSound(null, event.getEntity(), SoundRegistry.HARD_FALLING_HURT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
     }
 

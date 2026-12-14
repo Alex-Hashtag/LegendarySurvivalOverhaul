@@ -16,12 +16,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.Nullable;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
-import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.common.integration.artifacts.ArtifactsUtil;
 import sfiomn.legendarysurvivaloverhaul.common.integration.beachparty.BeachpartyUtil;
 import sfiomn.legendarysurvivaloverhaul.common.integration.eclipticseasons.EclipticSeasonsUtil;
+import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
+import sfiomn.legendarysurvivaloverhaul.util.internal.TemperatureUtilInternal;
 
 public final class WorldUtil
 {
@@ -71,7 +73,15 @@ public final class WorldUtil
             if (ArtifactsUtil.isHoldingUmbrella(player))
                 return true;
 
-        return !level.canSeeSky(pos) || level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY();
+        if (!level.canSeeSky(pos) || level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY())
+            return true;
+        return isCoveredByShip(level, player, pos);
+    }
+
+    private static boolean isCoveredByShip(Level level, @Nullable Player player, BlockPos pos)
+    {
+        // Above the position: a player on a ship can have its deck in the same block
+        return Ships.isLoaded() && Ships.isCovered(level, player != null ? player.getEyePosition() : Vec3.atBottomCenterOf(pos.above()));
     }
 
     public static Biome.Precipitation getPrecipitationAt(Level level, Player player, BlockPos pos)
@@ -90,6 +100,9 @@ public final class WorldUtil
 
     public static boolean isRainingOrSnowingAt(Level level, BlockPos pos)
     {
+        if (isCoveredByShip(level, null, pos))
+            return false;
+
         if (LegendarySurvivalOverhaul.eclipticSeasonsLoaded)
             return EclipticSeasonsUtil.getPrecipitation(level, pos) != Biome.Precipitation.NONE;
 
@@ -104,7 +117,7 @@ public final class WorldUtil
 
     public static float calculateClientWorldEntityTemperature(Level world, Entity entity)
     {
-        return TemperatureUtil.getWorldTemperature(world, getSidedBlockPos(world, entity));
+        return TemperatureUtilInternal.calculateWorldTemperature(world, getSidedBlockPos(world, entity), entity.position());
     }
 
     public static float toFahrenheit(float temperature)

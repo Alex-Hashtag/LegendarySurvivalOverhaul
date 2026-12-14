@@ -196,6 +196,16 @@ public class Config
         public static int tempTickTime;
         public static double minTemperatureModification;
         public static double maxTemperatureModification;
+        public static double referenceTemperatureDelta;
+        public static int blockTemperatureRefreshInterval;
+        public static EnumUtil.BlockTemperatureEngine blockTemperatureEngine;
+        public static EnumUtil.SourceAggregation indexedSourceAggregation;
+        public static EnumUtil.DistanceFalloff indexedDistanceFalloff;
+        public static boolean indexedWallsBlockHeat;
+        public static double indexedSaturationLimit;
+        public static int indexedDefaultSourceRadius;
+        public static int indexScanSectionsPerTick;
+        public static int indexReconcileSectionsPerTick;
 
         public static boolean dangerousHeatTemperature;
         public static boolean dangerousColdTemperature;
@@ -241,6 +251,8 @@ public class Config
 
         public static double playerHuddlingModifier;
         public static int playerHuddlingRadius;
+        public static double bodyHeatModifier;
+        public static int bodyHeatMaxVolume;
 
         public static boolean wetnessEnabled;
         public static List<? extends String> wetnessImmunityMounts;
@@ -261,6 +273,10 @@ public class Config
         public static double thermalCoat1Modifier;
         public static double thermalCoat2Modifier;
         public static double thermalCoat3Modifier;
+
+        public static double resistanceSpeedReduction;
+        public static double maxResistanceSpeedReduction;
+        public static boolean resistanceSlowsRecovery;
 
         public static double tfcItemHeatMultiplier;
         public static double tfcTemperatureMultiplier;
@@ -446,6 +462,16 @@ public class Config
                 tempTickTime = TEMPERATURE.tempTickTime.get();
                 minTemperatureModification = TEMPERATURE.minTemperatureModification.get();
                 maxTemperatureModification = TEMPERATURE.maxTemperatureModification.get();
+                referenceTemperatureDelta = TEMPERATURE.referenceTemperatureDelta.get();
+                blockTemperatureRefreshInterval = TEMPERATURE.blockTemperatureRefreshInterval.get();
+                blockTemperatureEngine = TEMPERATURE.blockTemperatureEngine.get();
+                indexedSourceAggregation = TEMPERATURE.indexedSourceAggregation.get();
+                indexedDistanceFalloff = TEMPERATURE.indexedDistanceFalloff.get();
+                indexedWallsBlockHeat = TEMPERATURE.indexedWallsBlockHeat.get();
+                indexedSaturationLimit = TEMPERATURE.indexedSaturationLimit.get();
+                indexedDefaultSourceRadius = TEMPERATURE.indexedDefaultSourceRadius.get();
+                indexScanSectionsPerTick = TEMPERATURE.indexScanSectionsPerTick.get();
+                indexReconcileSectionsPerTick = TEMPERATURE.indexReconcileSectionsPerTick.get();
                 dangerousHeatTemperature = TEMPERATURE.dangerousHeatTemperature.get();
                 dangerousColdTemperature = TEMPERATURE.dangerousColdTemperature.get();
                 goldFernChance = TEMPERATURE.goldFernChance.get();
@@ -488,6 +514,8 @@ public class Config
                 wetnessFluidIncrease = TEMPERATURE.wetnessFluidIncrease.get();
                 playerHuddlingModifier = TEMPERATURE.playerHuddlingModifier.get();
                 playerHuddlingRadius = TEMPERATURE.playerHuddlingRadius.get();
+                bodyHeatModifier = TEMPERATURE.bodyHeatModifier.get();
+                bodyHeatMaxVolume = TEMPERATURE.bodyHeatMaxVolume.get();
                 heatingCoat1Modifier = TEMPERATURE.heatingCoat1Modifier.get();
                 heatingCoat2Modifier = TEMPERATURE.heatingCoat2Modifier.get();
                 heatingCoat3Modifier = TEMPERATURE.heatingCoat3Modifier.get();
@@ -497,8 +525,13 @@ public class Config
                 thermalCoat1Modifier = TEMPERATURE.thermalCoat1Modifier.get();
                 thermalCoat2Modifier = TEMPERATURE.thermalCoat2Modifier.get();
                 thermalCoat3Modifier = TEMPERATURE.thermalCoat3Modifier.get();
+                resistanceSpeedReduction = TEMPERATURE.resistanceSpeedReduction.get();
+                maxResistanceSpeedReduction = TEMPERATURE.maxResistanceSpeedReduction.get();
+                resistanceSlowsRecovery = TEMPERATURE.resistanceSlowsRecovery.get();
                 tfcItemHeatMultiplier = TEMPERATURE.tfcItemHeatMultiplier.get();
                 tfcTemperatureMultiplier = TEMPERATURE.tfcTemperatureMultiplier.get();
+                // The default source radius may have changed
+                sfiomn.legendarysurvivaloverhaul.common.temperature.index.TemperatureProfileRegistry.invalidate();
             } catch (Exception e)
             {
                 LegendarySurvivalOverhaul.LOGGER.warn("An exception was caused trying to load the Temperature config for Legendary Survival Overhaul");

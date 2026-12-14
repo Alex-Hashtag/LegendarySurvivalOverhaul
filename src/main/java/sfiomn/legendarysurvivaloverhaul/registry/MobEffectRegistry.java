@@ -44,10 +44,6 @@ public class MobEffectRegistry
     public static final DeferredHolder<MobEffect, MobEffect> COLD_RESISTANCE = EFFECTS.register("cold_resistance", () -> new SimpleAttributeEffect(MobEffectCategory.BENEFICIAL, 6466303, 1).addAttributeModifier(AttributeRegistry.COLD_RESISTANCE, ResourceLocation.fromNamespaceAndPath(LegendarySurvivalOverhaul.MOD_ID, "cold_resistance_modifier"), 1.0, AttributeModifier.Operation.ADD_VALUE));
     public static final DeferredHolder<Potion, ? extends Potion> COLD_RESISTANCE_POTION = TEMPERATURE_POTIONS.register("cold_resistance", () -> new Potion("cold_resistance", new MobEffectInstance(COLD_RESISTANCE, 1800, 1, false, true, true)));
     public static final DeferredHolder<Potion, ? extends Potion> COLD_RESISTANCE_POTION_LONG = TEMPERATURE_POTIONS.register("cold_resistance_long", () -> new Potion("cold_resistance_long", new MobEffectInstance(COLD_RESISTANCE, 2400, 1, false, true, true)));
-    public static final DeferredHolder<MobEffect, FrostbiteEffect> FROSTBITE = EFFECTS.register("frostbite", FrostbiteEffect::new);
-    public static final DeferredHolder<MobEffect, ColdHungerEffect> COLD_HUNGER = EFFECTS.register("cold_hunger", ColdHungerEffect::new);
-    public static final DeferredHolder<MobEffect, HeatStrokeEffect> HEAT_STROKE = EFFECTS.register("heat_stroke", HeatStrokeEffect::new);
-    public static final DeferredHolder<MobEffect, HeatThirstEffect> HEAT_THIRST = EFFECTS.register("heat_thirst", HeatThirstEffect::new);
     public static final DeferredHolder<MobEffect, ColdImmunityEffect> COLD_IMMUNITY = EFFECTS.register("cold_immunity", ColdImmunityEffect::new);
     public static final DeferredHolder<Potion, ? extends Potion> COLD_IMMUNITY_POTION = TEMPERATURE_POTIONS.register("cold_immunity", () -> new Potion("cold_immunity", new MobEffectInstance(COLD_IMMUNITY, 1800, 0, false, true, true)));
     public static final DeferredHolder<Potion, ? extends Potion> COLD_IMMUNITY_POTION_LONG = TEMPERATURE_POTIONS.register("cold_immunity_long", () -> new Potion("cold_immunity_long", new MobEffectInstance(COLD_IMMUNITY, 2400, 0, false, true, true)));
@@ -61,9 +57,6 @@ public class MobEffectRegistry
     public static final DeferredHolder<MobEffect, ? extends MobEffect> PAINKILLER = EFFECTS.register("painkiller", PainKillerEffect::new);
     public static final DeferredHolder<MobEffect, ? extends MobEffect> PAINKILLER_ADDICTION = EFFECTS.register("painkiller_addiction", PainkillerAddictionEffect::new);
 
-    public static final DeferredHolder<MobEffect, ? extends MobEffect> HARD_FALLING = EFFECTS.register("hard_falling", HardFallingEffect::new);
-    public static final DeferredHolder<MobEffect, ? extends MobEffect> VULNERABILITY = EFFECTS.register("vulnerability", VulnerabilityEffect::new);
-    public static final DeferredHolder<MobEffect, ? extends MobEffect> HEADACHE = EFFECTS.register("headache", HeadacheEffect::new);
     public static final DeferredHolder<MobEffect, ? extends MobEffect> RECOVERY = EFFECTS.register("recovery", RecoveryEffect::new);
 
     @SubscribeEvent
