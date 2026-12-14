@@ -26,8 +26,12 @@ public class SoundRegistry
 
 	public static final RegistryObject<SoundEvent> HEADSHOT = registerSoundEvent("headshot");
 	public static final RegistryObject<SoundEvent> HEAL_BODY_PART = registerSoundEvent("heal_body_part");
-	public static final RegistryObject<SoundEvent> HARD_FALLING_HURT = registerSoundEvent("hard_falling_hurt");
-	public static final RegistryObject<SoundEvent> HEADACHE_HEARTBEAT = registerSoundEvent("headache_heartbeat");
+
+	// Limb penalties. PLACEHOLDERS: sounds.json points them to existing sounds until the real ones are made
+	public static final RegistryObject<SoundEvent> LIMB_EAR_RINGING = registerSoundEvent("limb_ear_ringing");
+	public static final RegistryObject<SoundEvent> LIMB_HEARTBEAT_FAST = registerSoundEvent("limb_heartbeat_fast");
+	public static final RegistryObject<SoundEvent> LIMB_HEARTBEAT = registerSoundEvent("limb_heartbeat");
+	public static final RegistryObject<SoundEvent> LIMB_SHORT_BREATH = registerSoundEvent("limb_short_breath");
 
 	public static final RegistryObject<SoundEvent> HEART_CONTAINER = registerSoundEvent("heart_container");
 

@@ -8,8 +8,7 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureEnum;
 import sfiomn.legendarysurvivaloverhaul.common.capabilities.temperature.TemperatureCapability;
-import sfiomn.legendarysurvivaloverhaul.common.effects.FrostbiteEffect;
-import sfiomn.legendarysurvivaloverhaul.common.effects.HeatStrokeEffect;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.TemperatureConsequence;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.registry.SoundRegistry;
 import sfiomn.legendarysurvivaloverhaul.util.CapabilityUtil;
@@ -51,7 +50,8 @@ public class RenderTemperatureOverlay {
             boolean heatstrokeLimit = temperature >= TemperatureEnum.HEAT_STROKE.getValue() - 1;
 
             float targetFadeLevel;
-            if (Config.Baked.coldTemperatureOverlay && tempEnum == TemperatureEnum.FROSTBITE && !FrostbiteEffect.playerIsImmuneToFrost(player)) {
+            if (Config.Baked.coldTemperatureOverlay && tempEnum == TemperatureEnum.FROSTBITE && !TemperatureConsequence.isImmuneToCold(player))
+            {
                 temperatureEffect = FROSTBITE_EFFECT;
                 if (frostbiteLimit) {
                     targetFadeLevel = 0.75f;
@@ -66,7 +66,8 @@ public class RenderTemperatureOverlay {
                         player.playSound(SoundRegistry.FROSTBITE_EARLY.get(), 1.0f, 1.0f);
                     }
                 }
-            } else if (Config.Baked.heatTemperatureOverlay && tempEnum == TemperatureEnum.HEAT_STROKE && !HeatStrokeEffect.playerIsImmuneToHeat(player)) {
+            } else if (Config.Baked.heatTemperatureOverlay && tempEnum == TemperatureEnum.HEAT_STROKE && !TemperatureConsequence.isImmuneToHeat(player))
+            {
                 temperatureEffect = HEAT_STROKE_EFFECT;
 
                 if (heatstrokeLimit) {

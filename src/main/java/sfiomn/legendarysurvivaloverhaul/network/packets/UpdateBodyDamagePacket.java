@@ -60,6 +60,7 @@ public class UpdateBodyDamagePacket
 					BodyDamageCapability bodyDamageCapability = CapabilityUtil.getBodyDamageCapability(player);
 
 					bodyDamageCapability.readNBT(compound);
+					bodyDamageCapability.notifyLimbConditionsChange(player);
 				}
 			}
 		};

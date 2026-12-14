@@ -17,6 +17,17 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+// Tests and benchmarks run in a real Minecraft server, never included in the mod's jar:
+//   gradlew runGameTestServer               the tests
+//   gradlew runGameTestServer -Pbenchmark   the tests and the temperature benchmark
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
     // Channel:   Version:
@@ -96,7 +107,15 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
+            // Its own folder: worlds of the 1.21.1 branch can't be opened in 1.20.1
+            workingDirectory project.file('runs/gameTestServer1201')
             property 'forge.enabledGameTestNamespaces', mod_id
+            property 'lso.benchmark', project.hasProperty('benchmark').toString()
+            mods {
+                "${mod_id}" {
+                    source sourceSets.gametest
+                }
+            }
         }
 
         data {
@@ -158,6 +177,10 @@ dependencies {
 
     // Apply Mixin AP
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // Unit tests of the Minecraft independent code (temperature source index)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     // External libraries.
 
@@ -296,4 +319,11 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    // Minecraft writes its logs in the working directory
+    workingDir = layout.buildDirectory.dir("test-run").get().asFile
+    doFirst { workingDir.mkdirs() }
 }

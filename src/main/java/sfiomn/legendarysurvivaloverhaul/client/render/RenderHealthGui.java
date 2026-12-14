@@ -11,7 +11,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
-import sfiomn.legendarysurvivaloverhaul.api.bodydamage.IBodyDamageCapability;
 import sfiomn.legendarysurvivaloverhaul.api.health.HealthUtil;
 import sfiomn.legendarysurvivaloverhaul.common.capabilities.health.HealthCapability;
 import sfiomn.legendarysurvivaloverhaul.common.integration.overflowingbars.OverflowingBarsUtil;
@@ -65,12 +64,6 @@ public class RenderHealthGui
 		int brokenHearts = HealthUtil.getEffectiveBrokenHearts(player);
 		float shieldHealth = HEALTH_CAP.getShieldHealth();
 		
-		// Check if we should blink the health bar
-		IBodyDamageCapability bodyDamageCap = null;
-		if (Config.Baked.localizedBodyDamageEnabled) {
-			bodyDamageCap = CapabilityUtil.getBodyDamageCapability(player);
-		}
-
 		if (brokenHearts + shieldHealth == 0)
 			return;
 
@@ -98,8 +91,7 @@ public class RenderHealthGui
 
 		forgeGui.leftHeight += healthRows * 10;
 
-		int healthBlinkTimer = bodyDamageCap != null ? bodyDamageCap.getHealthBlinkTimer() : 0;
-		renderHearts(gui, left, top, 10, playerHearts, brokenHearts, Mth.ceil(player.getHealth()), shieldHealth, healthBlinkTimer);
+		renderHearts(gui, left, top, 10, playerHearts, brokenHearts, Mth.ceil(player.getHealth()), shieldHealth, 0);
 	}
 
 	public static void renderHearts(GuiGraphics gui, int left, int top, int rowHeight, int playerHearts, int brokenHearts, int health, float shieldHealth, int healthBlinkTimer) {

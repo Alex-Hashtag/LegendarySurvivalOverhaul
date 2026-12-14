@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -39,7 +38,6 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
-import sfiomn.legendarysurvivaloverhaul.api.ModDamageTypes;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyDamageUtil;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyPartEnum;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.DamageDistributionEnum;
@@ -282,25 +280,6 @@ public class CommonForgeEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onEntityHurt(LivingHurtEvent event) {
-        if (!event.getSource().is(DamageTypes.FALL) &&
-            !event.getSource().is(DamageTypes.STARVE) &&
-            !event.getSource().is(DamageTypes.FREEZE) &&
-            !event.getSource().is(DamageTypes.DROWN) &&
-            !event.getSource().is(ModDamageTypes.DEHYDRATION) &&
-            !event.getSource().is(ModDamageTypes.HYPOTHERMIA) &&
-            !event.getSource().is(ModDamageTypes.HYPERTHERMIA) && event.getEntity().hasEffect(MobEffectRegistry.VULNERABILITY.get())) {
-
-            event.setAmount(event.getAmount() * (1 + 0.2f * Objects.requireNonNull(event.getEntity().getEffect(MobEffectRegistry.VULNERABILITY.get())).getAmplifier() + 1));
-
-        } else if (event.getSource().is(DamageTypes.FALL) && event.getEntity().hasEffect(MobEffectRegistry.HARD_FALLING.get())) {
-
-            event.setAmount(event.getAmount() * (1 + 0.2f * Objects.requireNonNull(event.getEntity().getEffect(MobEffectRegistry.HARD_FALLING.get())).getAmplifier() + 1));
-            event.getEntity().level().playSound(null, event.getEntity(), SoundRegistry.HARD_FALLING_HURT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEntityHurtDamage(LivingDamageEvent event) {
         Player player;
         if (event.getEntity() instanceof Player)
@@ -314,7 +293,6 @@ public class CommonForgeEvents {
             event.setAmount(HealthUtil.hurtPlayer(player, event.getAmount()));
 
         if (shouldApplyLocalizedBodyDamage(player)) {
-            float bodyPartDamageValue = event.getAmount() * (float) Config.Baked.bodyDamageMultiplier;
             DamageSource source = event.getSource();
 
             JsonBodyPartsDamageSource damageSourceBodyParts = BodyDamageDataManager.getBodyParts(source.getMsgId());
@@ -342,9 +320,6 @@ public class CommonForgeEvents {
                 }
             }
 
-            if (!hitBodyParts.isEmpty())
-                BodyDamageUtil.balancedHurtBodyParts(player, hitBodyParts, bodyPartDamageValue);
-
             if (source.is(DamageTypeTags.IS_PROJECTILE)
                     && hitBodyParts.contains(BodyPartEnum.HEAD)
                     && Config.Baked.headCriticalShotMultiplier > 1
@@ -352,6 +327,10 @@ public class CommonForgeEvents {
                 event.setAmount(event.getAmount() * (float) Config.Baked.headCriticalShotMultiplier);
                 player.level().playLocalSound(player.blockPosition(), SoundRegistry.HEADSHOT.get(), SoundSource.HOSTILE, 1.0F, 1.0F, false);
             }
+
+            // Limbs lose a limb heart each time the hit reaches the limb damage threshold
+            if (!hitBodyParts.isEmpty())
+                BodyDamageUtil.hurtBodyParts(player, hitBodyParts, event.getAmount() * (float) Config.Baked.bodyDamageMultiplier);
         }
     }
 
@@ -359,15 +338,6 @@ public class CommonForgeEvents {
     public static void onSleepFinished(SleepFinishedTimeEvent event) {
         for (Player player : event.getLevel().players()) {
             if (player.isSleepingLongEnough()) {
-                if (Config.Baked.localizedBodyDamageEnabled && Config.Baked.bodyHealthRatioRecoveredFromSleep > 0) {
-                    for (BodyPartEnum bodyPart : BodyPartEnum.values()) {
-                        double healthRecovered = BodyDamageUtil.getMaxHealth(player, bodyPart) * Config.Baked.bodyHealthRatioRecoveredFromSleep;
-                        BodyDamageUtil.healBodyPart(player, bodyPart, (float) healthRecovered);
-                    }
-                    CapabilityUtil.getBodyDamageCapability(player).updateBrokenHearts(player);
-                    BodyDamageUtil.updatePlayerBrokenHeartAttribute(player);
-                }
-
                 if (Config.Baked.healthRatioRecoveredFromSleep > 0) {
                     HealthUtil.updatePlayerMaxHealthAttribute(player);
                     double healthRecovered = player.getMaxHealth() * Config.Baked.healthRatioRecoveredFromSleep;

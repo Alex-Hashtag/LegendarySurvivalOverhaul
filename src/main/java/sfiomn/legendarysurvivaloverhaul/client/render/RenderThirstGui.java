@@ -12,6 +12,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import org.jetbrains.annotations.Nullable;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.TemperatureConsequence;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonThirstConsumable;
 import sfiomn.legendarysurvivaloverhaul.api.data.manager.ThirstDataManager;
@@ -119,9 +120,9 @@ public class RenderThirstGui
 		int top = height - forgeGui.rightHeight + Config.Baked.hydrationBarOffsetY;
 
 		boolean hasThirstEffect = player.hasEffect(MobEffectRegistry.THIRST.get());
-		boolean hasHeatThirstEffect = player.hasEffect(MobEffectRegistry.HEAT_THIRST.get());
-		ThirstEffect thirstEffect = ThirstEffect.getEffect(hasThirstEffect, hasHeatThirstEffect);
-		ThirstEffect targetThirstEffect = ThirstEffect.getEffect(hasThirstEffect || heldItemThirst, hasHeatThirstEffect);
+		boolean hasHeatThirst = CapabilityUtil.getTempCapability(player).hasConsequence(TemperatureConsequence.HEAT_THIRST);
+		ThirstEffect thirstEffect = ThirstEffect.getEffect(hasThirstEffect, hasHeatThirst);
+		ThirstEffect targetThirstEffect = ThirstEffect.getEffect(hasThirstEffect || heldItemThirst, hasHeatThirst);
 
 		// Draw exhaustion bar
 		if (Config.Baked.showHydrationExhaustion) {

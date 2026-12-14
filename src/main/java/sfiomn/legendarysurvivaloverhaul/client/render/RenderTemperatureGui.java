@@ -7,13 +7,12 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.TemperatureConsequence;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureEnum;
-import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.common.capabilities.temperature.TemperatureCapability;
 import sfiomn.legendarysurvivaloverhaul.common.integration.curios.CuriosUtil;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
-import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
 import sfiomn.legendarysurvivaloverhaul.util.CapabilityUtil;
 import sfiomn.legendarysurvivaloverhaul.util.EnumUtil;
 import sfiomn.legendarysurvivaloverhaul.util.MathUtil;
@@ -85,7 +84,7 @@ public class RenderTemperatureGui
 				&& forgeGui.shouldDrawSurvivalElements()) {
 			Player player = forgeGui.getMinecraft().player;
 
-			if (player != null && player.hasEffect(MobEffectRegistry.COLD_HUNGER.get())) {
+			if (player != null && !player.isCreative() && !player.isSpectator() && CapabilityUtil.getTempCapability(player).hasConsequence(TemperatureConsequence.COLD_HUNGER)) {
 				forgeGui.setupOverlayRenderState(true, false);
 
 				Minecraft.getInstance().getProfiler().push("temperature_gui");
@@ -205,7 +204,8 @@ public class RenderTemperatureGui
 		if (!player.getOffhandItem().isEmpty() && player.getMainArm() == HumanoidArm.RIGHT && Config.Baked.bodyTemperatureDisplayOffsetX == 0 && Config.Baked.bodyTemperatureDisplayOffsetY == 0)
 			x -= 31;
 
-		float bodyTemperature = TemperatureUtil.clampTemperature(TEMPERATURE_CAP.getTemperatureLevel());
+        // The HUD shows the condition scale, the body temperature can go past it
+        float bodyTemperature = net.minecraft.util.Mth.clamp(TEMPERATURE_CAP.getTemperatureLevel(), TemperatureEnum.getMin(), TemperatureEnum.getMax());
 		float tempRatio = (bodyTemperature - TemperatureEnum.getMin()) / (TemperatureEnum.getMax() - TemperatureEnum.getMin());
 
 		// Temperature Frame rendering

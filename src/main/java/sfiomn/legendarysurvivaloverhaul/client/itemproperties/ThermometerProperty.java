@@ -12,7 +12,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureEnum;
-import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.common.capabilities.temperature.TemperatureItemCapability;
 import sfiomn.legendarysurvivaloverhaul.util.CapabilityUtil;
 
@@ -42,9 +41,8 @@ public class ThermometerProperty implements ClampedItemPropertyFunction {
                 if (holder != null && tempItemCap.shouldUpdate(level.getGameTime())) {
                     tempItemCap.updateWorldTemperature(level, holder, level.getGameTime());
                 }
-                return Mth.positiveModulo(TemperatureUtil.clampTemperature((int) tempItemCap.getWorldTemperatureLevel()) / TemperatureEnum.getMax(), 1.0333333f);
-            }
-            catch (NullPointerException e)
+                return Mth.positiveModulo(Mth.clamp((int) tempItemCap.getWorldTemperatureLevel(), TemperatureEnum.getMin(), TemperatureEnum.getMax()) / TemperatureEnum.getMax(), 1.0333333f);
+            } catch (NullPointerException e)
             {
                 return 0.5f;
             }
