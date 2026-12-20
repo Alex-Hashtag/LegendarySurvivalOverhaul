@@ -120,6 +120,7 @@ public class ItemRegistry
     public static final DeferredHolder<Item, ? extends Item> SWEET_BERRIES_JUICE = ITEMS.register("sweet_berries_juice", () -> new JuiceItem(new Item.Properties()));
     public static final DeferredHolder<Item, ? extends Item> GLOW_BERRIES_JUICE = ITEMS.register("glow_berries_juice", () -> new JuiceItem(new Item.Properties()));
     public static final DeferredHolder<Item, ? extends Item> PURIFIED_WATER_BOTTLE = ITEMS.register("purified_water_bottle", () -> new PurifiedWaterBottleItem(new Item.Properties()));
+    public static final DeferredHolder<Item, ? extends Item> FRESH_WATER_BUCKET = ITEMS.register("fresh_water_bucket", () -> new FreshWaterBucketItem(new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
     public static final DeferredHolder<Item, ? extends Item> WATER_PLANT_BAG = ITEMS.register("water_plant_bag", () -> new DrinkItem(new Item.Properties()));
     public static final DeferredHolder<Item, ? extends Item> WATER_PLANT_SEEDS = ITEMS.register("water_plant_seeds", () -> new ItemNameBlockItem(BlockRegistry.WATER_PLANT_CROP.get(), new Item.Properties()));
 

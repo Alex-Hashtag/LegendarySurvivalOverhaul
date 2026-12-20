@@ -58,6 +58,7 @@ import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.api.thirst.ThirstUtil;
 import sfiomn.legendarysurvivaloverhaul.common.attachments.health.HealthAttachment;
 import sfiomn.legendarysurvivaloverhaul.common.attachments.thirst.ThirstAttachment;
+import sfiomn.legendarysurvivaloverhaul.common.fluids.FreshWater;
 import sfiomn.legendarysurvivaloverhaul.common.integration.curios.CuriosUtil;
 import sfiomn.legendarysurvivaloverhaul.common.integration.medsandherbs.MedsAndHerbsUtil;
 import sfiomn.legendarysurvivaloverhaul.common.integration.supplementaries.SupplementariesUtil;
@@ -170,6 +171,7 @@ public class CommonNeoForgeEvents
                             playerDrinkEffect(event.getEntity());
                         else {
                             ThirstUtil.takeDrink(event.getEntity(), jsonBlockThirst.hydration, jsonBlockThirst.saturation, jsonBlockThirst.effects);
+                            FreshWater.consumeLookedAt(player, player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) / 2);
                         }
                         event.setCanceled(true);
                         event.setCancellationResult(InteractionResult.CONSUME);
@@ -179,6 +181,7 @@ public class CommonNeoForgeEvents
                             playerDrinkEffect(event.getEntity());
                         else {
                             ThirstUtil.takeDrink(event.getEntity(), jsonFluidThirst.hydration, jsonFluidThirst.saturation, jsonFluidThirst.effects);
+                            FreshWater.consumeLookedAt(player, player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) / 2);
                         }
                         return;
                     }

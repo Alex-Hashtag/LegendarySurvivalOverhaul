@@ -17,6 +17,8 @@ public class TemperatureConfig
     public final ModConfigSpec.BooleanValue indexedWallsBlockHeat;
     public final ModConfigSpec.DoubleValue indexedSaturationLimit;
     public final ModConfigSpec.IntValue indexedDefaultSourceRadius;
+    public final ModConfigSpec.IntValue hotSpringMaxBlocks;
+    public final ModConfigSpec.DoubleValue hotSpringSteamTemperature;
     public final ModConfigSpec.IntValue indexScanSectionsPerTick;
     public final ModConfigSpec.IntValue indexReconcileSectionsPerTick;
     public final ModConfigSpec.DoubleValue minTemperatureModification;
@@ -317,6 +319,17 @@ public class TemperatureConfig
         thermalCoat2Modifier = builder.defineInRange("Thermal Coat II", 3.0d, 0, 1000.0d);
         thermalCoat3Modifier = builder.defineInRange("Thermal Coat III", 4.0d, 0, 1000.0d);
         builder.pop();
+        builder.pop();
+
+        builder.comment(" A Hot Stone gives the temperature of the heat source blocks next to it to the water it touches,",
+                        " and to all the water connected to it. Whoever is in that water gets this temperature.").push("hot-springs");
+        hotSpringMaxBlocks = builder
+                .comment(" Most blocks of water a hot spring heats. In a larger body of water, only the water closest to the hot stones is heated.",
+                        " It also limits what a search costs: the water of a spring is only searched when a block changes in it.")
+                .defineInRange("Hot Spring Max Blocks", 4096, 1, 65536);
+        hotSpringSteamTemperature = builder
+                .comment(" Temperature from which the water of a hot spring steams.")
+                .defineInRange("Hot Spring Steam Temperature", 20.0, 0.0, 1000.0);
         builder.pop();
 
         builder.push("advanced");

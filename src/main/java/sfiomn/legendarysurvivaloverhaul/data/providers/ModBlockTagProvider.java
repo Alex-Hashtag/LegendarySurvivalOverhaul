@@ -26,6 +26,7 @@ public class ModBlockTagProvider extends BlockTagsProvider
 
         this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(BlockRegistry.HEATER.get(),
-                        BlockRegistry.HEATER_TOP.get());
+                        BlockRegistry.HEATER_TOP.get(),
+                        BlockRegistry.HOT_STONE.get());
     }
 }

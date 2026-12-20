@@ -24,5 +24,9 @@ public class ModItemTagProvider extends ItemTagsProvider
         tag(sfiomn.legendarysurvivaloverhaul.common.tags.ModItemTags.CANTEEN_ENCHANTABLE)
                 .add(sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry.CANTEEN.get())
                 .add(sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry.LARGE_CANTEEN.get());
+
+        // Recipes of other mods asking for a water bucket take the fresh water one
+        tag(net.neoforged.neoforge.common.Tags.Items.BUCKETS_WATER)
+                .add(sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry.FRESH_WATER_BUCKET.get());
     }
 }

@@ -79,6 +79,14 @@ public class ModBlockStateProvider extends BlockStateProvider
                         .rotationY((int) state.getValue(FACING).toYRot())
                         .build());
 
+        // Fluids are drawn by the game, the model only gives the particles
+        // Cracked sides, rings on the top and the bottom
+        ModelFile hotStone = models().cubeColumn("hot_stone", modLoc("block/hot_stone_side"), modLoc("block/hot_stone_top"));
+        simpleBlock(BlockRegistry.HOT_STONE.get(), hotStone);
+        simpleBlockItem(BlockRegistry.HOT_STONE.get(), hotStone);
+
+        simpleBlock(BlockRegistry.FRESH_WATER.get(), models().getBuilder("fresh_water").texture("particle", mcLoc("block/water_still")));
+
         VariantBlockStateBuilder iceFernBuilder = this.getVariantBuilder(BlockRegistry.ICE_FERN_CROP.get());
         IceFernBlock.AGE.getPossibleValues().forEach((age) -> {
             if (age < IceFernBlock.MAX_AGE)

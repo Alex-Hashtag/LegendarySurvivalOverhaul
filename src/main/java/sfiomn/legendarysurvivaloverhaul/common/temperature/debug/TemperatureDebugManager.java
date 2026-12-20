@@ -138,6 +138,8 @@ public final class TemperatureDebugManager
                 PacketDistributor.sendToPlayer(player, TemperatureDebugViews.sources(level, pos, player.position()));
             if (session.modes.contains(TemperatureDebugMode.SYSTEM))
                 PacketDistributor.sendToPlayer(player, TemperatureDebugViews.system(level, pos));
+            if (session.modes.contains(TemperatureDebugMode.SPRINGS))
+                PacketDistributor.sendToPlayer(player, TemperatureDebugViews.springs(level, pos));
         }
         session.ticks++;
     }

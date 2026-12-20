@@ -10,6 +10,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonThirstBlock;
 import sfiomn.legendarysurvivaloverhaul.api.thirst.ThirstUtil;
+import sfiomn.legendarysurvivaloverhaul.common.fluids.FreshWater;
 
 public record DrinkBlockFluidMessage() implements CustomPacketPayload
 {
@@ -39,6 +40,7 @@ public record DrinkBlockFluidMessage() implements CustomPacketPayload
             return;
 
         ThirstUtil.takeDrink(player, jsonFluidThirst.hydration, jsonFluidThirst.saturation, jsonFluidThirst.effects);
+        FreshWater.consumeLookedAt(player, Math.max(3.0, player.blockInteractionRange() / 2));
     }
 
     public static void sendToServer()

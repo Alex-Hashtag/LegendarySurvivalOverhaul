@@ -6,6 +6,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -35,6 +36,14 @@ public class BlockRegistry
     public static final DeferredHolder<Block, CoolerBlock> COOLER =
             registerBlock("cooler", () -> new CoolerBlock(ThermalTypeEnum.COOLING));
 
+    public static final DeferredHolder<Block, HotStoneBlock> HOT_STONE =
+            registerBlock("hot_stone", () -> new HotStoneBlock(Block.Properties.of()
+                    .mapColor(MapColor.NETHER)
+                    .requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F)
+                    .sound(SoundType.BASALT)
+                    .lightLevel(state -> 3)));
+
     public static final DeferredHolder<Block, SewingTableBlock> SEWING_TABLE =
             registerBlock("sewing_table", () -> new SewingTableBlock(SewingTableBlock.getProperties()));
 
@@ -53,6 +62,18 @@ public class BlockRegistry
 
     public static final DeferredHolder<Block, WaterPlantBlock> WATER_PLANT_CROP =
             BLOCKS.register("water_plant_crop", WaterPlantBlock::new);
+
+    // Fluids – no BlockItem
+    public static final DeferredHolder<Block, FreshWaterBlock> FRESH_WATER =
+            BLOCKS.register("fresh_water", () -> new FreshWaterBlock(FluidRegistry.FRESH_WATER.get(), Block.Properties.of()
+                    .mapColor(MapColor.WATER)
+                    .replaceable()
+                    .noCollission()
+                    .strength(100.0F)
+                    .pushReaction(PushReaction.DESTROY)
+                    .noLootTable()
+                    .liquid()
+                    .sound(SoundType.EMPTY)));
 
     private static <T extends Block> DeferredHolder<Block, T> registerBlock(String name, Supplier<T> block)
     {

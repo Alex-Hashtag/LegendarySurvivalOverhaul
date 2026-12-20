@@ -1,5 +1,7 @@
 package sfiomn.legendarysurvivaloverhaul;
 
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -128,6 +130,7 @@ public class LegendarySurvivalOverhaul
         MobEffectRegistry.register(modBus);
         LootModifierRegistry.register(modBus);
         BlockRegistry.register(modBus);
+        FluidRegistry.register(modBus);
         ContainerRegistry.register(modBus);
         ParticleTypeRegistry.register(modBus);
         RecipeRegistry.register(modBus);
@@ -323,6 +326,10 @@ public class LegendarySurvivalOverhaul
         public static void onClientSetup(FMLClientSetupEvent event)
         {
             Config.Baked.bakeClient();
+
+            // Fluids are still given their render layer this way
+            ItemBlockRenderTypes.setRenderLayer(FluidRegistry.FRESH_WATER.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(FluidRegistry.FLOWING_FRESH_WATER.get(), RenderType.translucent());
 
             ItemProperties.register(ItemRegistry.THERMOMETER.get(), ResourceLocation.fromNamespaceAndPath(LegendarySurvivalOverhaul.MOD_ID, "temperature"), new ThermometerProperty());
             ItemProperties.register(ItemRegistry.CANTEEN.get(), ResourceLocation.fromNamespaceAndPath(LegendarySurvivalOverhaul.MOD_ID, "thirstenum"), new CanteenProperty());

@@ -31,6 +31,7 @@ import sfiomn.legendarysurvivaloverhaul.api.thirst.HydrationEnum;
 import sfiomn.legendarysurvivaloverhaul.api.thirst.ThirstUtil;
 import sfiomn.legendarysurvivaloverhaul.api.wetness.WetnessUtil;
 import sfiomn.legendarysurvivaloverhaul.common.enchantments.ModEnchantments;
+import sfiomn.legendarysurvivaloverhaul.common.fluids.FreshWater;
 import sfiomn.legendarysurvivaloverhaul.common.integration.crayfish.CrayfishFurnitureUtil;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
@@ -97,6 +98,22 @@ public class CanteenItem extends DrinkItem
         // Check if canteen has Purity enchantment
         boolean hasPurity = level != null && stack.getEnchantmentLevel(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(ModEnchantments.PURITY)) > 0;
         ThirstUtil.setHydrationEnumTag(stack, hasPurity ? HydrationEnum.PURIFIED : HydrationEnum.NORMAL);
+    }
+
+    public boolean canFillFreshWater(ItemStack stack, Level level)
+    {
+        return ThirstUtil.getCapacityTag(stack) < getMaxCapacity(stack, level);
+    }
+
+    /**
+     * Fresh water is clean, but dirty water already in the canteen spoils it
+     */
+    public void fillFreshWater(ItemStack stack, Level level)
+    {
+        boolean hasDirtyWater = ThirstUtil.getCapacityTag(stack) > 0 && ThirstUtil.getHydrationEnumTag(stack) != HydrationEnum.PURIFIED;
+        this.fill(stack, level);
+        if (!hasDirtyWater)
+            ThirstUtil.setHydrationEnumTag(stack, HydrationEnum.PURIFIED);
     }
 
     public boolean isWater(Level level, BlockPos blockPos)
@@ -240,6 +257,15 @@ public class CanteenItem extends DrinkItem
         if (positionLookedAt.getType() == HitResult.Type.BLOCK) {
             blockPos = ((BlockHitResult) positionLookedAt).getBlockPos();
             isWater = isWater(level, blockPos);
+        }
+
+        // A fresh water source loses one portion for each fill
+        if (blockPos != null && FreshWater.isSource(level, blockPos) && canFillFreshWater(canteen, level)) {
+            player.swing(InteractionHand.MAIN_HAND);
+            player.playSound(SoundEvents.BOTTLE_FILL, 1.0f, 1.0f);
+            this.fillFreshWater(canteen, level);
+            FreshWater.consume(level, blockPos, player);
+            return InteractionResultHolder.consume(canteen);
         }
 
         // If it's a water source block, fill the canteen

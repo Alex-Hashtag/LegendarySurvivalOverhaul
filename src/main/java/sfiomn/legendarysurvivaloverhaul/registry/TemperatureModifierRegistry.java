@@ -36,6 +36,7 @@ public class TemperatureModifierRegistry
     public static final DeferredHolder<ModifierBase, ModifierBase> BLOCKS = MODIFIERS.register("blocks", BlockModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> BODY_HEAT = MODIFIERS.register("body_heat", BodyHeatModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> DIMENSION = MODIFIERS.register("dimension", DimensionModifier::new);
+    public static final DeferredHolder<ModifierBase, ModifierBase> HOT_SPRING = MODIFIERS.register("hot_spring", HotSpringModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> MOUNT = MODIFIERS.register("mount", MountModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> FREEZE = MODIFIERS.register("freeze", FreezeModifier::new);
     public static final DeferredHolder<ModifierBase, ModifierBase> ON_FIRE = MODIFIERS.register("on_fire", OnFireModifier::new);

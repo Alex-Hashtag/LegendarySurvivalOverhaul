@@ -7,6 +7,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.HotSpringManager;
 import sfiomn.legendarysurvivaloverhaul.common.ships.ShipPose;
 import sfiomn.legendarysurvivaloverhaul.common.ships.Ships;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.BlockModifier;
@@ -18,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Block temperature on the ground around a player, and on the ships close to them. One position costs as much as a player's own block temperature, so the map is
+ * Block temperature on the ground around a player, with the one of the hot springs, which is a hash lookup, and on the ships close to them. One position costs as much as a player's own block temperature, so the map is
  * computed from the center outwards over several ticks, then again around the new position of the player.
  */
 final class HeatmapScan
@@ -93,12 +94,13 @@ final class HeatmapScan
             if (ground == null)
                 columns.remove(key);
             else
-                columns.put(key, new DebugMarker(ground.asLong(), BlockModifier.get().calculate(level, ground, null), 0, false));
+                columns.put(key, new DebugMarker(ground.asLong(), BlockModifier.get().calculate(level, ground, null) + HotSpringManager.temperatureAt(level, ground), 0, false));
         } while (next < OFFSETS.size() * grids.size() && System.nanoTime() - startTime < TICK_BUDGET_NANOS);
     }
 
     /**
-     * @return the free position above the highest ground of the column near the height of the center, null if there's none
+     * @return the free position above the highest ground of the column near the height of the center, null if there's none. In water
+     * it's the bottom, where the heat of a hot spring shows
      */
     @Nullable
     private static BlockPos findGround(ServerLevel level, BlockPos column, int up, int down)

@@ -43,6 +43,8 @@ public final class DataGenerators
                 new ModBlockTagProvider(packOutput, lookupWithCustom, existingFileHelper));
         gen.addProvider(event.includeServer(), new ModItemTagProvider(packOutput, lookupWithCustom, blockTagProvider.contentsGetter(), existingFileHelper));
 
+        gen.addProvider(event.includeServer(), new ModFluidTagProvider(packOutput, lookupWithCustom, existingFileHelper));
+
         gen.addProvider(event.includeServer(), new ModGlobalLootModifierProvider(packOutput, lookupWithCustom));
         gen.addProvider(event.includeServer(), new ModTemperatureProvider(packOutput, lookupProvider, existingFileHelper));
         gen.addProvider(event.includeServer(), new ModThirstProvider(packOutput, lookupProvider, existingFileHelper));

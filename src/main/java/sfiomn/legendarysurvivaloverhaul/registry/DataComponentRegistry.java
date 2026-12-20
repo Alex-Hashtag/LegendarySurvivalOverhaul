@@ -7,11 +7,13 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureEnum;
+import sfiomn.legendarysurvivaloverhaul.common.fluids.FreshWaterFluid;
 
 public class DataComponentRegistry
 {
@@ -24,6 +26,13 @@ public class DataComponentRegistry
             DATA_COMPONENTS.register("temperature_data", () -> DataComponentType.<TemperatureData>builder()
                     .persistent(TemperatureData.CODEC)
                     .networkSynchronized(TemperatureData.STREAM_CODEC)
+                    .build());
+
+    // Portions left in a fresh water bucket, absent when it is full
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FRESH_WATER_USES =
+            DATA_COMPONENTS.register("fresh_water_uses", () -> DataComponentType.<Integer>builder()
+                    .persistent(ExtraCodecs.intRange(1, FreshWaterFluid.MAX_USES))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
     public static void init(IEventBus modBus)

@@ -186,12 +186,9 @@ public class LimbEffectsPanel extends AbstractWidget
     private static Component getEffectDescription(LimbPenalty effect)
     {
         String key = "limb_penalty." + LegendarySurvivalOverhaul.MOD_ID + "." + effect.name().toLowerCase();
-        int iconIndex = getIconIndex(effect);
         return Component.translatable(key).withStyle(ChatFormatting.RED)
                 .append(Component.literal("\n"))
-                .append(Component.translatable(key + ".desc").withStyle(ChatFormatting.GRAY))
-                // TEMPORARY: icon position on limb_effects.png, to remove once the icons are drawn
-                .append(Component.literal("\nIcon: " + getIconTexX(iconIndex) + ", " + getIconTexY(iconIndex)).withStyle(ChatFormatting.DARK_GRAY));
+                .append(Component.translatable(key + ".desc").withStyle(ChatFormatting.GRAY));
     }
 
     /**

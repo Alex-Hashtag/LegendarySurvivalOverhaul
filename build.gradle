@@ -23,7 +23,8 @@ println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty '
 // runGameTestServer. It needs a newer NeoForge than the mod does
 def ships = project.hasProperty('ships')
 def runsGameTests = gradle.startParameter.taskNames.any { it.endsWith('runGameTestServer') }
-def neo_version_used = ships ? ships_neo_version : neo_version
+// neo_version is the oldest NeoForge the mod accepts, neo_dev_version the one it's built and run with: Sodium needs a recent one
+def neo_version_used = ships ? ships_neo_version : neo_dev_version
 
 // Tests and benchmarks run in a real Minecraft server, never included in the mod's jar:
 //   gradlew runGameTestServer               the tests
@@ -49,8 +50,6 @@ runs {
         // With ships it has its own folder: worlds with ships can't be opened without these mods
         if (ships)
             workingDirectory = file('runs/clientAeronautics')
-        if (!ships || file('runs/clientAeronautics/saves/New World').exists())
-            programArguments.addAll '--quickPlaySingleplayer', 'New World'
     }
 
     server {
@@ -88,6 +87,7 @@ sourceSets {
 
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    clientMods { transitive = false }
 }
 
 repositories {
@@ -164,7 +164,8 @@ dependencies {
 //    runtimeOnly("maven.modrinth:vampirism:1.21-1.10.1")
     // Supplementaries 1.21.x (NeoForge) and its dependency Moonlight Lib
     compileOnly("maven.modrinth:moonlight:1.21-2.22.1-neoforge")
-    runtimeOnly("maven.modrinth:moonlight:${ships ? ships_moonlight_version : '1.21-2.22.1-neoforge'}")
+    // To run, a newer one: the one above doesn't start on the NeoForge used in development
+    runtimeOnly("maven.modrinth:moonlight:${moonlight_runtime_version}")
     compileOnly("maven.modrinth:supplementaries:neoforge_1.21-3.2.1")
 //    runtimeOnly("maven.modrinth:supplementaries:neoforge_1.21-3.2.1")
     compileOnly("curse.maven:beachparty-858691:6458692")
@@ -189,6 +190,12 @@ dependencies {
     implementation("curse.maven:refurbished-furniture-897116:7110929") // MrCrayfish's Furniture Mod: Refurbished
     implementation("curse.maven:moa-decor-bath-853639:7076071") // MOA DECOR: BATH
     implementation("curse.maven:framework-549225:7421186") // Framework\
+
+    // Sodium and Iris, see the clientMods task
+    if (!ships) {
+        clientMods("maven.modrinth:sodium:${sodium_version}")
+        clientMods("maven.modrinth:iris:${iris_version}")
+    }
 
     runtimeOnly("curse.maven:farmers-delight-398521:7596366")
     runtimeOnly("curse.maven:hearth-and-harvest-1212197:7330777")
@@ -249,6 +256,28 @@ dependencies {
     //runtimeOnly fg.deobf("curse.maven:firma-civilization-714158:5737719")
     //runtimeOnly fg.deobf("curse.maven:alekis-nifty-ships-1068445:5669604")
 }
+
+// Sodium and Iris are copied to the mods folder of the client instead of being on its classpath: Sodium's jar is a wrapper
+// around the real mod, which NeoForge only unpacks from the mods folder. Not with ships: the Veil included in Sable is too
+// old for this Sodium
+def clientModsTask = tasks.register('clientMods') {
+    def jars = configurations.clientMods
+    def modsFolder = runs.client.workingDirectory.dir('mods')
+    inputs.files(jars)
+    outputs.upToDateWhen { false }
+    doLast {
+        def folder = modsFolder.get().asFile
+        folder.mkdirs()
+        // The versions copied before
+        folder.listFiles().findAll { it.name ==~ /(sodium|iris)-.*\.jar/ }.each { it.delete() }
+        copy {
+            from jars
+            into folder
+        }
+    }
+}
+// From the command line (runClient) and from the IDE, whose run configurations call ideBeforeRun
+tasks.matching { it.name == 'runClient' || it.name == 'ideBeforeRun' }.configureEach { dependsOn clientModsTask }
 
 tasks.named('processResources', ProcessResources).configure {
     def replaceProperties = [
