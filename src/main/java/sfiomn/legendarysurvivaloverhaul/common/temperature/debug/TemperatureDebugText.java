@@ -1,5 +1,6 @@
 package sfiomn.legendarysurvivaloverhaul.common.temperature.debug;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +12,8 @@ import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureEnum;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import sfiomn.legendarysurvivaloverhaul.common.capabilities.temperature.TemperatureCapability;
 import sfiomn.legendarysurvivaloverhaul.common.capabilities.wetness.WetnessCapability;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.HotSpring;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.HotSpringManager;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.BlockModifier;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.BodyHeatModifier;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.Insulation;
@@ -62,6 +65,7 @@ final class TemperatureDebugText
         addWorld(lines, player, level, pos);
         lines.add("");
         addBlocks(lines, level, pos);
+        addSprings(lines, level, pos);
         return lines;
     }
 
@@ -157,6 +161,57 @@ final class TemperatureDebugText
             lines.add(format("%s x%d: %+.1f", source.name, source.count, source.temperature));
         if (sources.size() > MAX_SOURCE_LINES)
             lines.add(format("and %d more", sources.size() - MAX_SOURCE_LINES));
+    }
+
+    /** Nothing without hot stones, like most of the time. */
+    private static void addSprings(List<String> lines, ServerLevel level, BlockPos pos)
+    {
+        HotSpringManager.Stats stats = HotSpringManager.getStats(level);
+        if (stats.stones() == 0)
+            return;
+
+        lines.add("");
+        lines.add(format("Hot springs: %d, %d blocks of water, %d hot stones%s", stats.springs(), stats.waterBlocks(), stats.stones(),
+                stats.pendingStones() > 0 ? format(" (%d to search)", stats.pendingStones()) : ""));
+
+        boolean inSpring = false;
+        HotSpring nearest = null;
+        int nearestDistance = Integer.MAX_VALUE;
+        for (HotSpring spring : HotSpringManager.getSprings(level))
+        {
+            if (spring.contains(pos))
+            {
+                inSpring = true;
+                lines.add("In a spring: " + describe(spring));
+                continue;
+            }
+            for (LongIterator stones = spring.stones().iterator(); stones.hasNext(); )
+            {
+                int distance = pos.distManhattan(BlockPos.of(stones.nextLong()));
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearest = spring;
+                }
+            }
+        }
+
+        if (inSpring)
+            lines.add(format("Spring temperature here: %+.1f, steam from %.1f", HotSpringManager.temperatureAt(level, pos), Config.Baked.hotSpringSteamTemperature));
+        else if (nearest != null)
+            lines.add(format("Not in a spring. Nearest, stone %d blocks away: ", nearestDistance) + describe(nearest));
+        else
+            lines.add("Not in a spring");
+    }
+
+    private static String describe(HotSpring spring)
+    {
+        if (spring.waterBlocks() == 0)
+            return format("%+.1f, %d stones, no water", spring.heat(), spring.stoneCount());
+        return format("%+.1f, %d stones, %d blocks", spring.heat(), spring.stoneCount(), spring.waterBlocks())
+                + (spring.isLimited() ? format(", limit of %d reached", Config.Baked.hotSpringMaxBlocks) : "")
+                + (spring.reachedUnloaded() ? ", goes on in unloaded chunks" : "")
+                + (spring.isOutdated() ? ", changed" : "");
     }
 
     private static String shortName(ResourceLocation id)

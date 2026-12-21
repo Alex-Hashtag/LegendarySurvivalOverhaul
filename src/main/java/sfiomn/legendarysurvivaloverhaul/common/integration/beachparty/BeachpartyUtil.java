@@ -1,38 +1,49 @@
 package sfiomn.legendarysurvivaloverhaul.common.integration.beachparty;
 
 import net.minecraft.core.BlockPos;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.satisfy.beachparty.core.block.BeachParasolBlock;
-import net.satisfy.beachparty.core.block.HoodedBeachChair;
-import net.satisfy.beachparty.core.entity.ChairEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 
 import javax.annotation.Nonnull;
 
-public class BeachpartyUtil {
+/**
+ * Shade from the parasol and the hooded chair of Beachparty.
+ * <p>
+ * The blocks are found by their id and never by their class: Beachparty moved and removed classes between versions
+ * (its chair entity is gone in 2.1.6 for 1.21.1), which crashes the game the first time a player is ticked.
+ */
+public class BeachpartyUtil
+{
+    private static final ResourceLocation HOODED_BEACH_CHAIR = new ResourceLocation("beachparty", "hooded_beach_chair");
+    private static final ResourceLocation BEACH_PARASOL = new ResourceLocation("beachparty", "beach_parasol");
 
-    public static boolean isUnderParasol(Level level, Player player, BlockPos pos) {
-        if (LegendarySurvivalOverhaul.beachpartyLoaded) {
-
-            if (player != null && player.getVehicle() != null && player.getVehicle() instanceof ChairEntity) {
-                BlockPos checkPos = player.blockPosition().offset(0, 1, 0);
-                    BlockState blockState = level.getBlockState(checkPos);
-                return blockState.getBlock() instanceof HoodedBeachChair;
-            } else {
-                BlockPos checkPos = pos.offset(0, 1, 0);
-                BlockState blockState = level.getBlockState(checkPos);
-                if (blockState.getBlock() instanceof BeachParasolBlock) {
-                    return blockState.hasProperty(BeachParasolBlock.OPEN) ? blockState.getValue(BeachParasolBlock.OPEN): false;
-                }
-            }
-        }
-        return false;
+    private static boolean is(BlockState state, ResourceLocation id)
+    {
+        return id.equals(ForgeRegistries.BLOCKS.getKey(state.getBlock()));
     }
 
-    public static boolean canProvideShade(@Nonnull ResourceLocation itemRegistryName) {
-        return LegendarySurvivalOverhaul.beachpartyLoaded && (itemRegistryName.toString().equals("beachparty:hooded_beach_chair") || itemRegistryName.toString().equals("beachparty:beach_parasol"));
+    public static boolean isUnderParasol(Level level, Player player, BlockPos pos)
+    {
+        if (!LegendarySurvivalOverhaul.beachpartyLoaded)
+            return false;
+
+        // Sitting in a hooded chair: its upper part is over the player
+        if (player != null && player.getVehicle() != null && is(level.getBlockState(player.blockPosition().above()), HOODED_BEACH_CHAIR))
+            return true;
+
+        BlockState above = level.getBlockState(pos.above());
+        if (!is(above, BEACH_PARASOL))
+            return false;
+        return !above.hasProperty(BlockStateProperties.OPEN) || above.getValue(BlockStateProperties.OPEN);
+    }
+
+    public static boolean canProvideShade(@Nonnull ResourceLocation itemRegistryName)
+    {
+        return LegendarySurvivalOverhaul.beachpartyLoaded && (itemRegistryName.equals(HOODED_BEACH_CHAIR) || itemRegistryName.equals(BEACH_PARASOL));
     }
 }

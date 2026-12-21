@@ -1,5 +1,6 @@
 package sfiomn.legendarysurvivaloverhaul.common.temperature.debug;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
@@ -7,6 +8,9 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.HotSpring;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.HotSpringManager;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.WaterRegion;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.LegacyBlockInfluenceCalculator;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.index.SourceFalloff;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.index.TemperatureIndexManager;
@@ -27,6 +31,7 @@ final class TemperatureDebugViews
 {
     private static final int SOURCE_RADIUS = 24;
     private static final int SECTION_RADIUS = 64;
+    private static final int SPRING_RADIUS = 32;
     private static final int MAX_MARKERS = 2000;
     private static final LegacyBlockInfluenceCalculator LEGACY_CALCULATOR = new LegacyBlockInfluenceCalculator();
 
@@ -134,6 +139,36 @@ final class TemperatureDebugViews
                     markers.add(new DebugMarker(spreadPoint.position().asLong(), Math.max(0.0f, (float) spreadPoint.spreadCapacity() / maxCapacity), 0, false)));
         }
         return payload(TemperatureDebugMode.SYSTEM, index != null, center, markers);
+    }
+
+    /**
+     * The hot stones and the top of the water of the springs around. The top rather than the surface the steam uses, which a spring
+     * under a roof doesn't have.
+     */
+    static TemperatureDebugViewPacket springs(ServerLevel level, BlockPos center)
+    {
+        List<DebugMarker> markers = new ArrayList<>();
+        float steamTemperature = (float) Config.Baked.hotSpringSteamTemperature;
+        for (HotSpring spring : HotSpringManager.getSprings(level))
+        {
+            if (!spring.isNear(center.getX(), center.getY(), center.getZ(), SPRING_RADIUS))
+                continue;
+
+            for (LongIterator stones = spring.stones().iterator(); stones.hasNext(); )
+                markers.add(new DebugMarker(stones.nextLong(), spring.heat(), spring.waterBlocks(), true));
+
+            WaterRegion water = spring.water();
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            water.forEach((x, y, z) -> {
+                if (water.contains(x, y + 1, z) || distance(center, x, y, z) > SPRING_RADIUS)
+                    return;
+                // Springs sharing water add up
+                float temperature = HotSpringManager.temperatureAt(level, pos.set(x, y, z));
+                markers.add(new DebugMarker(pos.asLong(), temperature, temperature >= steamTemperature ? 1 : 0, false));
+            });
+        }
+        HotSpringManager.forEachPendingStone(level, stone -> markers.add(new DebugMarker(stone, 0.0f, -1, true)));
+        return payload(TemperatureDebugMode.SPRINGS, TemperatureIndexManager.getIndex(level) != null, center, markers);
     }
 
     private static TemperatureDebugViewPacket payload(TemperatureDebugMode mode, boolean indexed, BlockPos center, List<DebugMarker> markers)

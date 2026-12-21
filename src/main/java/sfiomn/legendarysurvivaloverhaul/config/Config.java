@@ -174,6 +174,8 @@ public class Config
         public static boolean indexedWallsBlockHeat;
         public static double indexedSaturationLimit;
         public static int indexedDefaultSourceRadius;
+        public static int hotSpringMaxBlocks = 4096;
+        public static double hotSpringSteamTemperature = 20.0;
         public static int indexScanSectionsPerTick;
         public static int indexReconcileSectionsPerTick;
 
@@ -440,6 +442,8 @@ public class Config
                 indexedWallsBlockHeat = TEMPERATURE.indexedWallsBlockHeat.get();
                 indexedSaturationLimit = TEMPERATURE.indexedSaturationLimit.get();
                 indexedDefaultSourceRadius = TEMPERATURE.indexedDefaultSourceRadius.get();
+                hotSpringMaxBlocks = TEMPERATURE.hotSpringMaxBlocks.get();
+                hotSpringSteamTemperature = TEMPERATURE.hotSpringSteamTemperature.get();
                 indexScanSectionsPerTick = TEMPERATURE.indexScanSectionsPerTick.get();
                 indexReconcileSectionsPerTick = TEMPERATURE.indexReconcileSectionsPerTick.get();
 				dangerousHeatTemperature = TEMPERATURE.dangerousHeatTemperature.get();

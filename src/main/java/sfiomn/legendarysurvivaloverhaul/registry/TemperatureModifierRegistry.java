@@ -43,6 +43,7 @@ public class TemperatureModifierRegistry
 	public static final RegistryObject<ModifierBase> BLOCKS = MODIFIERS.register("blocks", BlockModifier::new);
 	public static final RegistryObject<ModifierBase> BODY_HEAT = MODIFIERS.register("body_heat", BodyHeatModifier::new);
 	public static final RegistryObject<ModifierBase> DIMENSION = MODIFIERS.register("dimension", DimensionModifier::new);
+	public static final RegistryObject<ModifierBase> HOT_SPRING = MODIFIERS.register("hot_spring", HotSpringModifier::new);
 	public static final RegistryObject<ModifierBase> MOUNT = MODIFIERS.register("mount", MountModifier::new);
 	public static final RegistryObject<ModifierBase> FREEZE = MODIFIERS.register("freeze", FreezeModifier::new);
 	public static final RegistryObject<ModifierBase> ON_FIRE = MODIFIERS.register("on_fire", OnFireModifier::new);

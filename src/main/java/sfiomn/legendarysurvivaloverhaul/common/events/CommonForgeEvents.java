@@ -38,6 +38,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
+import sfiomn.legendarysurvivaloverhaul.common.fluids.FreshWater;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyDamageUtil;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyPartEnum;
 import sfiomn.legendarysurvivaloverhaul.api.bodydamage.DamageDistributionEnum;
@@ -155,6 +156,7 @@ public class CommonForgeEvents {
                             playerDrinkEffect(event.getEntity());
                         else {
                             ThirstUtil.takeDrink(event.getEntity(), jsonBlockThirst.hydration, jsonBlockThirst.saturation, jsonBlockThirst.effects);
+                            FreshWater.consumeLookedAt(event.getEntity(), event.getEntity().getBlockReach() / 2);
                         }
                         event.setCanceled(true);
                         event.setCancellationResult(InteractionResult.CONSUME);
@@ -164,6 +166,7 @@ public class CommonForgeEvents {
                             playerDrinkEffect(event.getEntity());
                         else {
                             ThirstUtil.takeDrink(event.getEntity(), jsonFluidThirst.hydration, jsonFluidThirst.saturation, jsonFluidThirst.effects);
+                            FreshWater.consumeLookedAt(event.getEntity(), event.getEntity().getBlockReach() / 2);
                         }
                         return;
                     }

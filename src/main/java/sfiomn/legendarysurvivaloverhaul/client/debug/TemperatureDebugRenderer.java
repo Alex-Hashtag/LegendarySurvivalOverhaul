@@ -68,9 +68,11 @@ public final class TemperatureDebugRenderer
     private static final float FULL_COLOR_TEMPERATURE = 10.0f;
     private static final double SOURCE_LABEL_DISTANCE = 12.0;
     private static final double HEATMAP_LABEL_DISTANCE = 6.0;
+    private static final double SPRING_LABEL_DISTANCE = 24.0;
     private static final int WHITE = 0xFFFFFFFF;
     // Relative to the position of the marker
     private static final AABB BLOCK = new AABB(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+    private static final AABB SPRING_WATER = new AABB(0.08, 0.86, 0.08, 0.92, 0.9, 0.92);
     private static final AABB SECTION = new AABB(0.0, 0.0, 0.0, 16.0, 16.0, 16.0);
 
     private TemperatureDebugRenderer()
@@ -103,6 +105,7 @@ public final class TemperatureDebugRenderer
         TemperatureDebugViewPacket sources = TemperatureDebugState.getView(TemperatureDebugMode.SOURCES);
         TemperatureDebugViewPacket system = TemperatureDebugState.getView(TemperatureDebugMode.SYSTEM);
         TemperatureDebugViewPacket heatmap = TemperatureDebugState.getView(TemperatureDebugMode.HEATMAP);
+        TemperatureDebugViewPacket springs = TemperatureDebugState.getView(TemperatureDebugMode.SPRINGS);
 
         // One render type at a time, the buffer source draws the previous one when it changes
         if (heatmap != null)
@@ -118,6 +121,8 @@ public final class TemperatureDebugRenderer
             else
                 renderSpread(poseStack, lines, system, camera);
         }
+        if (springs != null)
+            renderSprings(poseStack, lines, springs, camera);
         buffers.endBatch(Types.SEE_THROUGH_LINES);
 
         if (heatmap != null)
@@ -126,6 +131,8 @@ public final class TemperatureDebugRenderer
             renderTemperatureLabels(minecraft.level, poseStack, buffers, sources, camera, SOURCE_LABEL_DISTANCE, false);
         if (system != null && system.indexed())
             renderSectionLabels(poseStack, buffers, system);
+        if (springs != null)
+            renderSpringLabels(poseStack, buffers, springs, camera);
         buffers.endBatch();
     }
 
@@ -173,6 +180,47 @@ public final class TemperatureDebugRenderer
     {
         for (DebugMarker marker : view.markers())
             box(poseStack, lines, BlockPos.of(marker.pos()), BLOCK.deflate(0.42), camera, 1.0f - marker.value(), marker.value(), 0.1f, 0.8f);
+    }
+
+    private static void renderSprings(PoseStack poseStack, VertexConsumer lines, TemperatureDebugViewPacket view, Vec3 camera)
+    {
+        for (DebugMarker marker : view.markers())
+        {
+            BlockPos place = BlockPos.of(marker.pos());
+            if (marker.active())
+            {
+                // Hot stone, grey while its spring isn't searched
+                boolean pending = marker.detail() < 0;
+                box(poseStack, lines, place, BLOCK.deflate(0.02), camera, pending ? 0.6f : 1.0f, 0.6f, pending ? 0.6f : 0.1f, 1.0f);
+            } else
+            {
+                // Top of the water: a flat frame, white when it steams
+                boolean steams = marker.detail() == 1;
+                boolean heated = marker.value() > 0.0f;
+                box(poseStack, lines, place, SPRING_WATER, camera, steams || heated ? 1.0f : 0.3f, steams ? 1.0f : heated ? 0.4f : 0.6f, steams || !heated ? 1.0f : 0.3f, 0.7f);
+            }
+        }
+    }
+
+    /** The heat of a spring and its size on its stones, the temperature on the water close to the camera. */
+    private static void renderSpringLabels(PoseStack poseStack, MultiBufferSource buffers, TemperatureDebugViewPacket view, Vec3 camera)
+    {
+        for (DebugMarker marker : view.markers())
+        {
+            Vec3 center = BlockPos.of(marker.pos()).getCenter();
+            double distance = center.distanceToSqr(camera);
+            if (marker.active())
+            {
+                if (distance > SPRING_LABEL_DISTANCE * SPRING_LABEL_DISTANCE)
+                    continue;
+                String text = marker.detail() < 0 ? "not searched yet"
+                        : String.format(Locale.ROOT, "%+.1f, %d %s", marker.value(), marker.detail(), marker.detail() == 1 ? "block" : "blocks");
+                label(poseStack, buffers, text, center.add(0.0, 0.8, 0.0), 0.02f);
+            } else if (distance <= HEATMAP_LABEL_DISTANCE * HEATMAP_LABEL_DISTANCE)
+            {
+                label(poseStack, buffers, String.format(Locale.ROOT, "%+.1f", marker.value()), center.add(0.0, 0.6, 0.0), 0.015f);
+            }
+        }
     }
 
     private static void renderHeatmap(Level level, PoseStack poseStack, VertexConsumer quads, TemperatureDebugViewPacket view, Vec3 camera)

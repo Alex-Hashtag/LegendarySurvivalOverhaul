@@ -28,6 +28,10 @@ sourceSets {
     }
 }
 
+configurations {
+    clientMods { transitive = false }
+}
+
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
     // Channel:   Version:
@@ -132,7 +136,9 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 mixin {
-    // MixinGradle Settings
+    // The names of Minecraft in the mixins are different in the game and in development: the refmap translates them
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
 }
 
 repositories {
@@ -164,6 +170,14 @@ repositories {
     maven {
         name = "CurseForge"
         url = "https://minecraft.curseforge.com/api/maven/"
+    }
+    // Embeddium and Oculus
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
     }
 }
 
@@ -259,6 +273,17 @@ dependencies {
     //runtimeOnly fg.deobf("curse.maven:firma-civilization-714158:5737719")
     //runtimeOnly fg.deobf("curse.maven:alekis-nifty-ships-1068445:5669604")
     runtimeOnly(fg.deobf("curse.maven:caelus-api-308989:5281700"))
+
+    // Embeddium and Oculus (the Sodium and Iris of Forge), to check the fluids and the shader packs in development.
+    // Only for the client, see below
+    clientMods(fg.deobf("maven.modrinth:embeddium:${embeddium_version}"))
+    clientMods(fg.deobf("maven.modrinth:oculus:${oculus_version}"))
+}
+
+// Embeddium and Oculus are only given to the runClient task: Oculus doesn't load on a dedicated server, so they can't be
+// with the other runtime dependencies, which the server and the game tests get too
+tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+    classpath += configurations.clientMods
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

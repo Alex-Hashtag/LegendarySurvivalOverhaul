@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
+import sfiomn.legendarysurvivaloverhaul.common.hotspring.HotSpringManager;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.BlockModifier;
 import sfiomn.legendarysurvivaloverhaul.common.temperature.index.TemperatureIndexManager;
 import sfiomn.legendarysurvivaloverhaul.network.packets.TemperatureDebugViewPacket;
@@ -14,7 +15,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Block temperature on the ground around a player. One position costs as much as a player's own block temperature, so the map is
+ * Block temperature on the ground around a player, with the one of the hot springs, which is a hash lookup. One position costs as much as a player's own block temperature, so the map is
  * computed from the center outwards over several ticks, then again around the new position of the player.
  */
 final class HeatmapScan
@@ -65,12 +66,13 @@ final class HeatmapScan
             if (ground == null)
                 columns.remove(key);
             else
-                columns.put(key, new DebugMarker(ground.asLong(), BlockModifier.get().calculate(level, ground), 0, false));
+                columns.put(key, new DebugMarker(ground.asLong(), BlockModifier.get().calculate(level, ground) + HotSpringManager.temperatureAt(level, ground), 0, false));
         } while (next < OFFSETS.size() && System.nanoTime() - startTime < TICK_BUDGET_NANOS);
     }
 
     /**
-     * @return the free position above the highest ground of the column near the height of the center, null if there's none
+     * @return the free position above the highest ground of the column near the height of the center, null if there's none. In water
+     * it's the bottom, where the heat of a hot spring shows
      */
     @Nullable
     private static BlockPos findGround(ServerLevel level, BlockPos column)

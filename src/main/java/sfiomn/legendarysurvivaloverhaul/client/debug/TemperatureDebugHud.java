@@ -131,7 +131,14 @@ public final class TemperatureDebugHud
         }
         TemperatureDebugViewPacket heatmap = TemperatureDebugState.getView(TemperatureDebugMode.HEATMAP);
         if (heatmap != null)
-            lines.add("Heatmap: " + count(heatmap) + " (block temperature only)");
+            lines.add("Heatmap: " + count(heatmap) + " (blocks and hot springs only)");
+        TemperatureDebugViewPacket springs = TemperatureDebugState.getView(TemperatureDebugMode.SPRINGS);
+        if (springs != null)
+        {
+            lines.add("Hot springs: " + count(springs));
+            lines.add("orange: hot stone, grey: not searched yet");
+            lines.add("water: blue cold, red heated, white steaming");
+        }
     }
 
     private static String count(TemperatureDebugViewPacket view)
