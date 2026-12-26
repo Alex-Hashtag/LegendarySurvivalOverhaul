@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "legendarysurvivaloverhaul:block/hot_stone_top",
+    "side": "legendarysurvivaloverhaul:block/hot_stone_side"
+  }
+}

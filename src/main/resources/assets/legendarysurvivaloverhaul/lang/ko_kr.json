@@ -43,8 +43,6 @@
 	"item.minecraft.tipped_arrow.effect.heat_immunity_long":"더위 저항의 화살",
 	"item.minecraft.tipped_arrow.effect.cold_immunity_long":"추위 저항의 화살",
 	
-	"effect.legendarysurvivaloverhaul.heat_stroke": "열사병",
-	"effect.legendarysurvivaloverhaul.frostbite": "동상",
 	"effect.legendarysurvivaloverhaul.heat_immunity": "더위 저항",
 	"effect.legendarysurvivaloverhaul.cold_immunity": "추위 저항",
 	"effect.legendarysurvivaloverhaul.thirst": "갈증",

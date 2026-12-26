@@ -3,7 +3,6 @@ package sfiomn.legendarysurvivaloverhaul.util.internal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -12,6 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonTemperatureConsumable;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonTemperatureConsumableBlock;
@@ -54,9 +54,27 @@ public class TemperatureUtilInternal implements ITemperatureUtil
 		equipmentSlotTemperatureUuid.put(EquipmentSlot.OFFHAND, UUID.fromString("389caa2f-2c18-49da-b521-b53cc5713e14"));
 	}
 
+    /**
+     * Receives the influence of each modifier while a target temperature is computed.
+     */
+    @FunctionalInterface
+    public interface InfluenceListener
+    {
+        void accept(ResourceLocation modifierId, boolean dynamic, float worldInfluence, float playerInfluence);
+    }
+
 	@Override
 	public float getPlayerTargetTemperature(Player player)
 	{
+        if (!player.getMainHandItem().is(Items.DEBUG_STICK))
+            return calculatePlayerTargetTemperature(player, null);
+
+        return calculatePlayerTargetTemperature(player, (modifierId, dynamic, worldInfluence, playerInfluence) ->
+                LegendarySurvivalOverhaul.LOGGER.info("{} : {}world influence={}, {}player influence={}", modifierId, dynamic ? "dynamic " : "", worldInfluence, dynamic ? "dynamic " : "", playerInfluence));
+    }
+
+    public static float calculatePlayerTargetTemperature(Player player, @Nullable InfluenceListener listener)
+    {
 		float sum = 0.0f;
 		Level world = player.getCommandSenderWorld();
 		BlockPos pos = WorldUtil.getSidedBlockPos(world, player);
@@ -65,9 +83,8 @@ public class TemperatureUtilInternal implements ITemperatureUtil
 		{
 			float worldInfluence = modifier.getWorldInfluence(player, world, pos);
 			float playerInfluence = modifier.getPlayerInfluence(player);
-			if (player.getMainHandItem().is(Items.DEBUG_STICK)) {
-                LegendarySurvivalOverhaul.LOGGER.info("{} : world influence={}, player influence={}", MODIFIERS_REGISTRY.get().getKey(modifier), worldInfluence, playerInfluence);
-			}
+            if (listener != null)
+                listener.accept(MODIFIERS_REGISTRY.get().getKey(modifier), false, worldInfluence, playerInfluence);
 
 			sum += worldInfluence + playerInfluence;
 		}
@@ -77,13 +94,17 @@ public class TemperatureUtilInternal implements ITemperatureUtil
 		{
 			float worldInfluence = dynamicModifier.applyDynamicWorldInfluence(player, world, pos, sum, dynamicModification);
 			float playerInfluence = dynamicModifier.applyDynamicPlayerInfluence(player, sum, dynamicModification);
-			if (player.getMainHandItem().is(Items.DEBUG_STICK)) {
-                LegendarySurvivalOverhaul.LOGGER.info("{} : dynamic world influence={}, dynamic player influence={}", DYNAMIC_MODIFIERS_REGISTRY.get().getKey(dynamicModifier), worldInfluence, playerInfluence);
-			}
+            if (listener != null)
+                listener.accept(DYNAMIC_MODIFIERS_REGISTRY.get().getKey(dynamicModifier), true, worldInfluence, playerInfluence);
 
 			dynamicModification += worldInfluence + playerInfluence;
 		}
 		sum += dynamicModification;
+        if (!Float.isFinite(sum))
+        {
+            LegendarySurvivalOverhaul.LOGGER.warn("Non finite target temperature for {}, using the normal temperature", player.getName().getString());
+            return TemperatureEnum.NORMAL.getValue();
+        }
 		return MathUtil.round(sum, 1);
 	}
 
@@ -112,7 +133,7 @@ public class TemperatureUtilInternal implements ITemperatureUtil
 	@Override
 	public float clampTemperature(float temperature)
 	{
-		return Mth.clamp(temperature, TemperatureEnum.getMin(), TemperatureEnum.getMax());
+		return TemperatureBounds.clampBody(temperature);
 	}
 
 	@Override

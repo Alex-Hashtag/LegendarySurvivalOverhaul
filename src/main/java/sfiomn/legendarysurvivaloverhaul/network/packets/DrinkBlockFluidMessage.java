@@ -1,5 +1,6 @@
 package sfiomn.legendarysurvivaloverhaul.network.packets;
 
+import sfiomn.legendarysurvivaloverhaul.common.fluids.FreshWater;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.ForgeMod;
@@ -47,6 +48,7 @@ public class DrinkBlockFluidMessage
             return;
 
         ThirstUtil.takeDrink(player, jsonFluidThirst.hydration, jsonFluidThirst.saturation, jsonFluidThirst.effects);
+        FreshWater.consumeLookedAt(player, Math.max(3.0, player.getBlockReach() / 2));
     }
 
     public static void sendToServer() {

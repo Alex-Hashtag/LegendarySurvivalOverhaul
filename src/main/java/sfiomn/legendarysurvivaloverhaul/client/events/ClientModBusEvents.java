@@ -8,6 +8,7 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
+import sfiomn.legendarysurvivaloverhaul.client.debug.TemperatureDebugHud;
 import sfiomn.legendarysurvivaloverhaul.client.particles.BreathParticle;
 import sfiomn.legendarysurvivaloverhaul.client.particles.FernBlossomParticle;
 import sfiomn.legendarysurvivaloverhaul.client.tooltips.HydrationClientTooltipComponent;
@@ -46,6 +47,7 @@ public class ClientModBusEvents {
         event.registerAbove(VanillaGuiOverlay.ITEM_NAME.id(), "item_frame_tooltip", TOOLTIP_ITEM_FRAME);
 
         event.registerAbove(VanillaGuiOverlay.ITEM_NAME.id(), "season_card", SEASON_CARD_GUI);
+        event.registerAboveAll("temperature_debug", (gui, guiGraphics, partialTick, width, height) -> TemperatureDebugHud.renderOverlay(guiGraphics));
     }
 
     @SubscribeEvent

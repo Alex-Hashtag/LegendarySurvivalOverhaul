@@ -29,7 +29,7 @@ public class PurificationSmeltingRecipe extends SmeltingRecipe {
     public boolean matches(Container inventory, Level level) {
         ItemStack input = inventory.getItem(0);
         // Check if item type matches (ignoring NBT/enchantments) and has water
-        return input.getItem() instanceof CanteenItem && ThirstUtil.getCapacityTag(input) > 0;
+        return this.ingredient.test(input) && input.getItem() instanceof CanteenItem && ThirstUtil.getCapacityTag(input) > 0;
     }
 
     @Override

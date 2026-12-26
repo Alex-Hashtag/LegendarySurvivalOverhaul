@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "sfiomn.legendarysurvivaloverhaul.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "legendarysurvivaloverhaul.refmap.json",
+  "mixins": [
+    "LevelChunkMixin"
+  ],
+  "client": [
+    "client.IrisBlockMaterialMappingMixin",
+    "client.WaterFluidTypeExtensionsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

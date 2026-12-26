@@ -25,7 +25,7 @@ public class RenderBodyDamageGui
 	private static final int BODY_MODEL_TEXTURE_HEIGHT = 32;
 
 	private static final Map<BodyPartEnum, Integer> flashCounters = new HashMap<>();
-	private static final Map<BodyPartEnum, Float> bodyPartHealth = new HashMap<>();
+	private static final Map<BodyPartEnum, Integer> bodyPartHealth = new HashMap<>();
 	
 	public static IGuiOverlay BODY_DAMAGE_GUI = (forgeGui, guiGraphics, partialTicks, width, height) -> {
 
@@ -59,12 +59,15 @@ public class RenderBodyDamageGui
 
 		for (BodyPartEnum bodyPart: BodyPartEnum.values()) {
 
-			if (!bodyPartHealth.containsKey(bodyPart)) {
-				bodyPartHealth.put(bodyPart, cap.getBodyPartDamage(bodyPart));
-			} else {
-				if (bodyPartHealth.get(bodyPart) != cap.getBodyPartDamage(bodyPart)) {
+            if (!bodyPartHealth.containsKey(bodyPart))
+            {
+                bodyPartHealth.put(bodyPart, cap.getLimbDamage(bodyPart));
+            } else
+            {
+                if (bodyPartHealth.get(bodyPart) != cap.getLimbDamage(bodyPart))
+                {
 					flashCounters.put(bodyPart, 4);
-					bodyPartHealth.put(bodyPart, cap.getBodyPartDamage(bodyPart));
+                    bodyPartHealth.put(bodyPart, cap.getLimbDamage(bodyPart));
 				}
 			}
 
@@ -72,7 +75,7 @@ public class RenderBodyDamageGui
 			if (icon == null)
 				continue;
 
-			float healthRatio = cap.getBodyPartHealthRatio(bodyPart);
+            float healthRatio = cap.getLimbHealthRatio(bodyPart);
 			boolean shouldFlash = flashCounters.containsKey(bodyPart);
 
             BodyPartCondition offset = BodyPartCondition.get(healthRatio, shouldFlash);

@@ -84,6 +84,19 @@ public class ModCapabilities
 			Player player = event.player;
 			Level level = player.level();
 
+			// Also in creative, so the limbs changed by a command are sent to the client
+			if (Config.Baked.localizedBodyDamageEnabled) {
+				BodyDamageCapability bodyDamageCapability = CapabilityUtil.getBodyDamageCapability(player);
+
+				bodyDamageCapability.tickUpdate(player, level, event.phase);
+
+				if(event.phase == Phase.START && (bodyDamageCapability.isDirty() || bodyDamageCapability.getPacketTimer() % Config.Baked.routinePacketSync == 0))
+				{
+					bodyDamageCapability.setClean();
+					sendBodyDamageUpdate(player);
+				}
+			}
+
 			if (shouldSkipTick(player)) return;
 
 			if (!Config.Baked.vanillaFreezeEnabled) {
@@ -138,18 +151,6 @@ public class ModCapabilities
 				FoodCapability foodCapability = CapabilityUtil.getFoodCapability(player);
 
 				foodCapability.tickUpdate(player, level, event.phase);
-			}
-
-			if (Config.Baked.localizedBodyDamageEnabled) {
-				BodyDamageCapability bodyDamageCapability = CapabilityUtil.getBodyDamageCapability(player);
-
-				bodyDamageCapability.tickUpdate(player, level, event.phase);
-
-				if(event.phase == Phase.START && (bodyDamageCapability.isDirty() || bodyDamageCapability.getPacketTimer() % Config.Baked.routinePacketSync == 0))
-				{
-					bodyDamageCapability.setClean();
-					sendBodyDamageUpdate(player);
-				}
 			}
 
 			if (Config.Baked.healthOverhaulEnabled) {
@@ -317,9 +318,11 @@ public class ModCapabilities
 	{
 		if (!player.level().isClientSide)
 		{
+			BodyDamageCapability bodyDamageCapability = CapabilityUtil.getBodyDamageCapability(player);
+			bodyDamageCapability.notifyLimbConditionsChange(player);
 			UpdateBodyDamagePacket.sendTo(
 					PacketDistributor.PLAYER.with(() -> (ServerPlayer) player),
-					CapabilityUtil.getBodyDamageCapability(player).writeNBT());
+					bodyDamageCapability.writeNBT());
 		}
 	}
 

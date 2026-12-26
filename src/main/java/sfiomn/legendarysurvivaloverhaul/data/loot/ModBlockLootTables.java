@@ -31,6 +31,7 @@ public class ModBlockLootTables extends BlockLootSubProvider {
         this.dropSelf(BlockRegistry.HEATER.get());
         this.dropOther(BlockRegistry.HEATER_TOP.get(), BlockRegistry.HEATER.get());
         this.dropSelf(BlockRegistry.COOLER.get());
+        this.dropSelf(BlockRegistry.HOT_STONE.get());
         this.dropSelf(BlockRegistry.SEWING_TABLE.get());
 
         LootItemCondition.Builder lootitemconditionMaxAgebuilder = LootItemBlockStatePropertyCondition

@@ -43,8 +43,6 @@
 	"item.minecraft.tipped_arrow.effect.heat_immunity_long": "Flecha de resistencia al calor",
 	"item.minecraft.tipped_arrow.effect.cold_immunity_long": "Flecha de resistencia al frío",
 
-	"effect.legendarysurvivaloverhaul.heat_stroke": "Golpe de calor",
-	"effect.legendarysurvivaloverhaul.frostbite": "Congelación",
 	"effect.legendarysurvivaloverhaul.heat_immunity": "Resistencia al calor",
 	"effect.legendarysurvivaloverhaul.cold_immunity": "Resistencia al frío",
 	"effect.legendarysurvivaloverhaul.thirst": "Sed",

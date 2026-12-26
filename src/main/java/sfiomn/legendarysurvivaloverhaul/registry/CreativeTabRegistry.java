@@ -48,6 +48,7 @@ public class CreativeTabRegistry {
                         fullCanteen,
                         fullLargeCanteen,
                         ItemRegistry.PURIFIED_WATER_BOTTLE.get().getDefaultInstance(),
+                        ItemRegistry.FRESH_WATER_BUCKET.get().getDefaultInstance(),
                         ItemRegistry.WATER_PLANT_BAG.get().getDefaultInstance(),
                         ItemRegistry.WATER_PLANT_SEEDS.get().getDefaultInstance(),
 
@@ -101,6 +102,7 @@ public class CreativeTabRegistry {
 
                         BlockRegistry.COOLER.get().asItem().getDefaultInstance(),
                         BlockRegistry.HEATER.get().asItem().getDefaultInstance(),
+                        BlockRegistry.HOT_STONE.get().asItem().getDefaultInstance(),
                         BlockRegistry.ICE_FERN_GOLD.get().asItem().getDefaultInstance(),
                         BlockRegistry.SUN_FERN_GOLD.get().asItem().getDefaultInstance(),
                         BlockRegistry.SEWING_TABLE.get().asItem().getDefaultInstance()

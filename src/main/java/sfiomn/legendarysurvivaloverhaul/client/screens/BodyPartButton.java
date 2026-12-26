@@ -60,13 +60,21 @@ public class BodyPartButton extends Button {
             this.iconIndexY = iconIndexY;
         }
 
-        public static BodyPartCondition get(float healthRatio) {
-            if (healthRatio <= 0) {
-                return DEAD;
-            } else if (healthRatio < 0.66) {
-                return WOUNDED;
+        public static BodyPartCondition get(float healthRatio)
+        {
+            BodyPartCondition result;
+            if (healthRatio <= 0)
+            {
+                result = DEAD;
+            } else if (healthRatio < 1)
+            {
+                result = WOUNDED;
+            } else
+            {
+                result = HEALTHY;
             }
-            return HEALTHY;
+
+            return result;
         }
     }
 

@@ -7,6 +7,7 @@ import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.builder.IThirstData;
 import sfiomn.legendarysurvivaloverhaul.api.data.providers.ThirstDataProvider;
 import sfiomn.legendarysurvivaloverhaul.api.thirst.HydrationEnum;
+import sfiomn.legendarysurvivaloverhaul.registry.BlockRegistry;
 import sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry;
 import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
 
@@ -36,6 +37,9 @@ public class ModThirstProvider extends ThirstDataProvider {
         consumable(ItemRegistry.SWEET_BERRIES_JUICE.get()).addThirst(thirstData(9, 5.0f));
         consumable(ItemRegistry.PURIFIED_WATER_BOTTLE.get()).addThirst(thirstData(6, 1.5f));
         consumable(ItemRegistry.WATER_PLANT_BAG.get()).addThirst(thirstData(3, 0.0f));
+
+        // Clean, and only drinkable from a source: flowing fresh water would never run out
+        block(BlockRegistry.FRESH_WATER.get()).addThirst(thirstData(6, 1.5f).addProperty("level", "0"));
 
         IThirstData dirtyWaterCanteen = thirstData(3, 0.0f)
                 .addEffect(MobEffectRegistry.THIRST.get(), 300, 0.75f)

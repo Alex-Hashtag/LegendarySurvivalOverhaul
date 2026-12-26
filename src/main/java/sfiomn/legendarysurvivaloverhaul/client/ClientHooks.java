@@ -1,17 +1,27 @@
 package sfiomn.legendarysurvivaloverhaul.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonHealingConsumable;
 import sfiomn.legendarysurvivaloverhaul.client.screens.BodyHealthScreen;
 
-public class ClientHooks {
-    public static void openBodyHealthScreen(Player player, ResourceLocation itemRegistryName, InteractionHand hand, boolean alreadyConsumed, int healingCharges, float healingValue, int healingTime) {
-        Minecraft.getInstance().setScreen(new BodyHealthScreen(player, itemRegistryName, hand, alreadyConsumed, healingCharges, healingValue, healingTime));
+public class ClientHooks
+{
+    /**
+     * Open the body health screen to choose the limbs healed by the healing item just used.
+     */
+    public static void openBodyHealthScreen(Player player, InteractionHand hand, JsonHealingConsumable healingConsumable)
+    {
+        if (Minecraft.getInstance().screen == null)
+            Minecraft.getInstance().setScreen(new BodyHealthScreen(player, hand, healingConsumable));
     }
 
-    public static void openBodyHealthScreen(Player player) {
-        openBodyHealthScreen(player, null, null, false, 0, 0, 0);
+    /**
+     * Open the body health screen only to look at the limbs.
+     */
+    public static void openBodyHealthScreen(Player player)
+    {
+        Minecraft.getInstance().setScreen(new BodyHealthScreen(player, null, null));
     }
 }

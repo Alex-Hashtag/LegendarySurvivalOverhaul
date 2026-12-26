@@ -185,14 +185,6 @@
 	"item.minecraft.tipped_arrow.effect.thirst_long": "渇きの矢",
 	"item.minecraft.tipped_arrow.effect.hydration_fill_long": "水分補充の矢",
 
-	"effect.legendarysurvivaloverhaul.heat_stroke": "熱中症",
-	"effect.legendarysurvivaloverhaul.heat_stroke.description": "高温により継続的にダメージを受ける。",
-	"effect.legendarysurvivaloverhaul.heat_thirst": "熱による渇き",
-	"effect.legendarysurvivaloverhaul.heat_thirst.description": "高温の影響で水分の消耗が激しくなる。",
-	"effect.legendarysurvivaloverhaul.frostbite": "凍傷",
-	"effect.legendarysurvivaloverhaul.frostbite.description": "低温により継続的にダメージを受ける。",
-	"effect.legendarysurvivaloverhaul.cold_hunger": "寒さによる飢え",
-	"effect.legendarysurvivaloverhaul.cold_hunger.description": "低温の影響で満腹度の消耗が激しくなる。",
 	"effect.legendarysurvivaloverhaul.thirst": "渇き",
 	"effect.legendarysurvivaloverhaul.thirst.description": "水分の消耗が激しくなる。",
 	"effect.legendarysurvivaloverhaul.hydration_fill": "水分補充",
@@ -219,12 +211,6 @@
 	"effect.legendarysurvivaloverhaul.painkiller.description": "四肢の状態異常による影響を無効化する。",
 	"effect.legendarysurvivaloverhaul.painkiller_addiction": "鎮痛剤中毒",
 	"effect.legendarysurvivaloverhaul.painkiller_addiction.description": "モルヒネの使用ができなくなる。",
-	"effect.legendarysurvivaloverhaul.hard_falling": "激しい落下",
-	"effect.legendarysurvivaloverhaul.hard_falling.description": "レベルごとに落下ダメージが20%増加する。",
-	"effect.legendarysurvivaloverhaul.vulnerability": "脆弱",
-	"effect.legendarysurvivaloverhaul.vulnerability.description": "落下以外のすべてのダメージがレベルごとに20%増加する。",
-	"effect.legendarysurvivaloverhaul.headache": "頭痛",
-	"effect.legendarysurvivaloverhaul.headache.description": "ランダムに盲目状態を引き起こす。頭部の重傷によって発生する。",
 
 	"death.attack.legendarysurvivaloverhaul.hypothermia": "%1$s は凍死した",
 	"death.attack.legendarysurvivaloverhaul.hypothermia.player": "%1$s は凍死した",
@@ -258,7 +244,7 @@
 
 	"tooltip.legendarysurvivaloverhaul.potion_with_effectChance": "%s%% の確率で %s",
 	"tooltip.legendarysurvivaloverhaul.block_temperature": "{} のとき:\n{} 温度",
-	"tooltip.legendarysurvivaloverhaul.block_thirst": "{} のとき:\n{}", 
+	"tooltip.legendarysurvivaloverhaul.block_thirst": "{} のとき:\n{}",
 
 	"tooltip.legendarysurvivaloverhaul.beachparty.provide_shade": "日差しが強い時に日陰を提供する",
 
@@ -274,8 +260,6 @@
 	"sounds.legendarysurvivaloverhaul.self_watering": "自分に水をやる",
 	"sounds.legendarysurvivaloverhaul.headshot": "ヘッドショット",
 	"sounds.legendarysurvivaloverhaul.heal_body_part": "部位を回復した",
-	"sounds.legendarysurvivaloverhaul.hard_falling_hurt": "激しく落下した",
-	"sounds.legendarysurvivaloverhaul.headache_heartbeat": "頭痛の鼓動",
 	"sounds.legendarysurvivaloverhaul.heart_container": "ハートコンテナを消費した",
 
 	"message.legendarysurvivaloverhaul.bonemeal.not_correct_season": "この作物は今の季節には育ちません",

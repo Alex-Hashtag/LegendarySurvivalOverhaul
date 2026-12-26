@@ -1,39 +1,35 @@
 package sfiomn.legendarysurvivaloverhaul.util.internal;
 
-import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
-import org.apache.commons.lang3.tuple.Pair;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
-import sfiomn.legendarysurvivaloverhaul.api.bodydamage.*;
+import sfiomn.legendarysurvivaloverhaul.api.bodydamage.BodyPartEnum;
+import sfiomn.legendarysurvivaloverhaul.api.bodydamage.IBodyDamageUtil;
+import sfiomn.legendarysurvivaloverhaul.api.bodydamage.LimbPenalty;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonHealingConsumable;
 import sfiomn.legendarysurvivaloverhaul.api.data.manager.BodyDamageDataManager;
 import sfiomn.legendarysurvivaloverhaul.api.health.HealthUtil;
 import sfiomn.legendarysurvivaloverhaul.client.ClientHooks;
+import sfiomn.legendarysurvivaloverhaul.common.capabilities.bodydamage.BodyDamageCapability;
+import sfiomn.legendarysurvivaloverhaul.common.integration.supplementaries.SupplementariesUtil;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
 import sfiomn.legendarysurvivaloverhaul.registry.AttributeRegistry;
-import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
 import sfiomn.legendarysurvivaloverhaul.registry.SoundRegistry;
-import sfiomn.legendarysurvivaloverhaul.util.AttributeBuilder;
 import sfiomn.legendarysurvivaloverhaul.util.CapabilityUtil;
+import sfiomn.legendarysurvivaloverhaul.util.AttributeBuilder;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
-public class BodyDamageUtilInternal implements IBodyDamageUtil {
+public class BodyDamageUtilInternal implements IBodyDamageUtil
+{
     public static final UUID BROKEN_HEART_ATTRIBUTE_UUID = UUID.fromString("2e3cede5-3c18-45c2-8a46-31b89fb9c027");
-
-    private static final List<MobEffect> firstAidSuppliesBoostingEffects = new ArrayList<>();
-    private static final List<MobEffect> passiveLimbRegenerationEffects = new ArrayList<>();
-    private static final Map<MalusBodyPartEnum, Map<Float, Pair<MobEffect, Integer>>> bodyPartMalusEffects = new HashMap<>();
-
     public static final AttributeBuilder BODY_RESISTANCE = new AttributeBuilder(AttributeRegistry.BODY_RESISTANCE.get(), "attribute." + LegendarySurvivalOverhaul.MOD_ID + ".body_resistance");
     public static final AttributeBuilder HEAD_RESISTANCE = new AttributeBuilder(AttributeRegistry.HEAD_RESISTANCE.get(), "attribute." + LegendarySurvivalOverhaul.MOD_ID + ".head_temperature");
     public static final AttributeBuilder CHEST_RESISTANCE = new AttributeBuilder(AttributeRegistry.CHEST_RESISTANCE.get(), "attribute." + LegendarySurvivalOverhaul.MOD_ID + ".chest_temperature");
@@ -41,11 +37,11 @@ public class BodyDamageUtilInternal implements IBodyDamageUtil {
     public static final AttributeBuilder LEFT_ARM_RESISTANCE = new AttributeBuilder(AttributeRegistry.LEFT_ARM_RESISTANCE.get(), "attribute." + LegendarySurvivalOverhaul.MOD_ID + ".left_arm_resistance");
     public static final AttributeBuilder LEGS_RESISTANCE = new AttributeBuilder(AttributeRegistry.LEGS_RESISTANCE.get(), "attribute." + LegendarySurvivalOverhaul.MOD_ID + ".legs_resistance");
     public static final AttributeBuilder FEET_RESISTANCE = new AttributeBuilder(AttributeRegistry.FEET_RESISTANCE.get(), "attribute." + LegendarySurvivalOverhaul.MOD_ID + ".feet_resistance");
-
     public static final Map<BodyPartEnum, AttributeBuilder> bodyPartResistanceAttribute = new HashMap<>();
     public static final Map<EquipmentSlot, UUID> equipmentSlotBodyResistanceUuid = new HashMap<>();
 
-    static {
+    static
+    {
         bodyPartResistanceAttribute.put(BodyPartEnum.HEAD, HEAD_RESISTANCE);
         bodyPartResistanceAttribute.put(BodyPartEnum.CHEST, CHEST_RESISTANCE);
         bodyPartResistanceAttribute.put(BodyPartEnum.RIGHT_ARM, RIGHT_ARM_RESISTANCE);
@@ -63,249 +59,297 @@ public class BodyDamageUtilInternal implements IBodyDamageUtil {
         equipmentSlotBodyResistanceUuid.put(EquipmentSlot.FEET, UUID.fromString("53523212-2ebc-4f6b-9044-7f9a1fa96852"));
     }
 
-    public BodyDamageUtilInternal() {}
-
-    public static void initMalusConfig() {
-        for (MalusBodyPartEnum malus: MalusBodyPartEnum.values()) {
-            Map<Float, Pair<MobEffect, Integer>> malusEffects = new HashMap<>();
-            if (malus.effects.size() != malus.amplifiers.size() || malus.effects.size() != malus.thresholds.size()) {
-                LegendarySurvivalOverhaul.LOGGER.debug("{} effects, amplifiers and thresholds elements number doesn't match. The last elements won't be used.", malus.name());
-            }
-
-            for (int i=0; i<malus.effects.size(); i++) {
-                MobEffect malusEffect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(malus.effects.get(i)));
-                int malusAmplifier;
-                float malusThreshold;
-                if (malusEffect == null) {
-                    LegendarySurvivalOverhaul.LOGGER.debug("Unknown effect {} for {}", malus.effects.get(i), malus.name());
-                    continue;
-                }
-                try {
-                    malusAmplifier = Math.abs(malus.amplifiers.get(i));
-                } catch (IndexOutOfBoundsException e) {
-                    LegendarySurvivalOverhaul.LOGGER.debug("No amplifier defined for effect {} in {}", malus.effects.get(i), malus.name());
-                    continue;
-                }
-                try {
-                    malusThreshold = (float) Mth.clamp(malus.thresholds.get(i), 0.0f, 1.0f);
-                } catch (IndexOutOfBoundsException e) {
-                    LegendarySurvivalOverhaul.LOGGER.debug("No threshold defined for effect {} in {}", malus.thresholds.get(i), malus.name());
-                    continue;
-                }
-                malusEffects.put(malusThreshold, Pair.of(malusEffect, malusAmplifier));
-            }
-            bodyPartMalusEffects.put(malus, malusEffects);
-        }
-    }
-
-    public static void initLimbEffects() {
-        for (String effectRegistryName: Config.Baked.firstAidSuppliesBoostedOnEffects) {
-            if (!ResourceLocation.isValidResourceLocation(effectRegistryName))
-                LegendarySurvivalOverhaul.LOGGER.info("First Aid Supplies boosting effect : not valid effect registry name : {}", effectRegistryName);
-
-            MobEffect boostingEffect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(effectRegistryName));
-            if (boostingEffect == null) {
-                LegendarySurvivalOverhaul.LOGGER.info("Unknown effect {}", effectRegistryName);
-                continue;
-            }
-            firstAidSuppliesBoostingEffects.add(boostingEffect);
-        }
-
-        for (String effectRegistryName: Config.Baked.passiveLimbRegenerationEffects) {
-            if (!ResourceLocation.isValidResourceLocation(effectRegistryName))
-                LegendarySurvivalOverhaul.LOGGER.info("Limb Regeneration Effect : not valid effect registry name : {}", effectRegistryName);
-
-            MobEffect regenerationEffect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(effectRegistryName));
-            if (regenerationEffect == null) {
-                LegendarySurvivalOverhaul.LOGGER.info("Unknown effect {}", effectRegistryName);
-                continue;
-            }
-            passiveLimbRegenerationEffects.add(regenerationEffect);
-        }
+    public BodyDamageUtilInternal()
+    {
     }
 
     @Override
-    public void applyConsumableHealing(Player player, ItemStack itemStack, boolean itemAlreadyConsumed) {
-        ResourceLocation itemRegistryName = ForgeRegistries.ITEMS.getKey(itemStack.getItem());
-        JsonHealingConsumable jsonConsumableHeal = BodyDamageDataManager.getHealingItem(itemRegistryName);
+    public void applyConsumableHealing(Player player, ItemStack itemStack, boolean itemAlreadyConsumed)
+    {
+        ResourceLocation itemRegistryName = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
+        JsonHealingConsumable healingConsumable = BodyDamageDataManager.getHealingItem(itemRegistryName);
 
-        if (jsonConsumableHeal == null)
+        if (healingConsumable == null)
             return;
 
-        if (Config.Baked.localizedBodyDamageEnabled && jsonConsumableHeal.healingCharges > 0) {
-            if (player.level().isClientSide && Minecraft.getInstance().screen == null)
-                ClientHooks.openBodyHealthScreen(player, itemRegistryName, player.getUsedItemHand(), itemAlreadyConsumed,
-                        jsonConsumableHeal.healingCharges, jsonConsumableHeal.healingValue, jsonConsumableHeal.healingTime);
-        } else {
-            if (Config.Baked.localizedBodyDamageEnabled) {
-                for (BodyPartEnum bodyPart : BodyPartEnum.values()) {
-                    BodyDamageUtil.applyHealingTimeBodyPart(player, bodyPart, jsonConsumableHeal.healingValue, jsonConsumableHeal.healingTime);
-                }
-            }
-
-            if (jsonConsumableHeal.recoveryEffectDuration > 0) {
-                player.addEffect(new MobEffectInstance(MobEffectRegistry.RECOVERY.get(), jsonConsumableHeal.recoveryEffectDuration, jsonConsumableHeal.recoveryEffectAmplifier, false, false, true));
-            }
-
-            player.level().playSound(null, player, SoundRegistry.HEAL_BODY_PART.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
-            if (!itemAlreadyConsumed)
-                itemStack.shrink(1);
+        if (Config.Baked.localizedBodyDamageEnabled && healingConsumable.isLimbSelection())
+        {
+            // The player chooses the limbs to heal in the body health screen, the server waits for its choice
+            if (player.level().isClientSide)
+                ClientHooks.openBodyHealthScreen(player, player.getUsedItemHand(), healingConsumable);
+            else
+                CapabilityUtil.getBodyDamageCapability(player).startHealingSession(itemRegistryName, player.getUsedItemHand(),
+                        healingConsumable.healingCharges, itemAlreadyConsumed);
+            return;
         }
+
+        if (player.level().isClientSide)
+            return;
+
+        if (Config.Baked.localizedBodyDamageEnabled)
+        {
+            BodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
+            for (BodyPartEnum bodyPart : BodyPartEnum.values())
+                capability.healLimb(bodyPart, healingConsumable.limbHealing, healingConsumable.healsBrokenLimbs);
+            giveLimbShields(player, healingConsumable.limbShields);
+            capability.updateBrokenHearts(player);
+        }
+
+        applyRegeneration(player, healingConsumable);
+        player.level().playSound(null, player, SoundRegistry.HEAL_BODY_PART.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+
+        if (!itemAlreadyConsumed && !player.isCreative())
+            itemStack.shrink(1);
+    }
+
+    private static void applyRegeneration(Player player, JsonHealingConsumable healingConsumable)
+    {
+        if (healingConsumable.regenerationDuration > 0)
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, healingConsumable.regenerationDuration, healingConsumable.regenerationAmplifier));
     }
 
     @Override
-    public MobEffectInstance getPlayerPassiveLimbRegenerationEffect(Player player) {
-        MobEffectInstance passiveLimbRegenerationEffect = null;
-        for (MobEffect effect: passiveLimbRegenerationEffects) {
-            MobEffectInstance regenerationEffect = player.getEffect(effect);
-            if (regenerationEffect != null) {
-                if (passiveLimbRegenerationEffect == null ||
-                        regenerationEffect.getAmplifier() > passiveLimbRegenerationEffect.getAmplifier()) {
-                    passiveLimbRegenerationEffect = regenerationEffect;
-                }
-            }
-        }
-        return passiveLimbRegenerationEffect;
-    }
+    public boolean canUseHealingConsumable(Player player, JsonHealingConsumable healingConsumable)
+    {
+        if (healingConsumable.regenerationDuration > 0 && player.getHealth() < player.getMaxHealth())
+            return true;
 
-    @Override
-    public boolean hasPlayerFirstAidSuppliesBoostingEffect(Player player) {
-        for (MobEffect effect: firstAidSuppliesBoostingEffects) {
-            if (player.hasEffect(effect))
+        if (!Config.Baked.localizedBodyDamageEnabled)
+            return false;
+
+        BodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
+        for (BodyPartEnum bodyPart : BodyPartEnum.values())
+        {
+            if (healingConsumable.limbHealing > 0 && capability.canHealLimb(bodyPart, healingConsumable.healsBrokenLimbs))
+                return true;
+            if (healingConsumable.limbShields > 0 && !capability.hasLimbShield(bodyPart))
                 return true;
         }
         return false;
     }
 
     @Override
-    public List<Pair<MobEffect, Integer>> getEffects(MalusBodyPartEnum bodyPart, float healthRatio) {
-        List<Pair<MobEffect, Integer>> effects = new ArrayList<>();
-        if(bodyPart == null)
-            return effects;
+    public void healBodyPartWithHealingSession(Player player, BodyPartEnum bodyPartEnum)
+    {
+        if (!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null || player.level().isClientSide)
+            return;
 
-        for (Map.Entry<Float, Pair<MobEffect, Integer>> effect: bodyPartMalusEffects.get(bodyPart).entrySet()) {
-            if (healthRatio <= effect.getKey()) {
-                effects.add(effect.getValue());
+        BodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
+        ResourceLocation sessionItem = capability.getHealingSessionItem();
+        if (sessionItem == null)
+            return;
+
+        JsonHealingConsumable healingConsumable = BodyDamageDataManager.getHealingItem(sessionItem);
+        if (healingConsumable == null || !healingConsumable.isLimbSelection())
+        {
+            capability.clearHealingSession();
+            return;
+        }
+
+        if (!capability.canHealLimb(bodyPartEnum, healingConsumable.healsBrokenLimbs))
+            return;
+
+        // The item is only consumed once the first limb is chosen, so closing the screen doesn't waste it
+        if (!capability.isHealingSessionItemConsumed())
+        {
+            ItemStack usedItemStack = getItemInHand(player, capability.getHealingSessionHand());
+            if (!sessionItem.equals(BuiltInRegistries.ITEM.getKey(usedItemStack.getItem())))
+            {
+                capability.clearHealingSession();
+                return;
+            }
+            if (!player.isCreative())
+                usedItemStack.shrink(1);
+            capability.setHealingSessionItemConsumed();
+            applyRegeneration(player, healingConsumable);
+        }
+
+        capability.healLimb(bodyPartEnum, healingConsumable.limbHealing, healingConsumable.healsBrokenLimbs);
+        capability.useHealingSessionCharge();
+        capability.updateBrokenHearts(player);
+        player.level().playSound(null, player, SoundRegistry.HEAL_BODY_PART.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+    }
+
+    private static ItemStack getItemInHand(Player player, InteractionHand hand)
+    {
+        if (hand == null)
+            return ItemStack.EMPTY;
+
+        ItemStack itemStack = player.getItemInHand(hand);
+        if (LegendarySurvivalOverhaul.supplementariesLoaded)
+        {
+            ItemStack itemStackInBasket = SupplementariesUtil.getSelectedItemInLunchBasket(itemStack);
+            if (itemStackInBasket != ItemStack.EMPTY)
+                return itemStackInBasket;
+        }
+        return itemStack;
+    }
+
+    @Override
+    public int healBodyPart(Player player, BodyPartEnum bodyPartEnum, int limbHearts, boolean canHealBroken)
+    {
+        if (!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
+            return 0;
+
+        BodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
+        int healed = capability.healLimb(bodyPartEnum, limbHearts, canHealBroken);
+        if (healed > 0)
+            capability.updateBrokenHearts(player);
+        return healed;
+    }
+
+    @Override
+    public void giveLimbShields(Player player, int limbShields)
+    {
+        if (!Config.Baked.localizedBodyDamageEnabled || limbShields <= 0)
+            return;
+
+        BodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
+        for (int i = 0; i < limbShields; i++)
+        {
+            // Limbs without shield, weighted by their damage so the most damaged limbs are more likely protected
+            int totalWeight = 0;
+            Map<BodyPartEnum, Integer> weights = new EnumMap<>(BodyPartEnum.class);
+            for (BodyPartEnum bodyPart : BodyPartEnum.values())
+            {
+                if (capability.hasLimbShield(bodyPart))
+                    continue;
+                int weight = 1 + capability.getLimbDamage(bodyPart);
+                weights.put(bodyPart, weight);
+                totalWeight += weight;
+            }
+
+            if (totalWeight == 0)
+                return;
+
+            int roll = player.getRandom().nextInt(totalWeight);
+            for (Map.Entry<BodyPartEnum, Integer> weight : weights.entrySet())
+            {
+                roll -= weight.getValue();
+                if (roll < 0)
+                {
+                    capability.setLimbShield(weight.getKey(), true);
+                    break;
+                }
             }
         }
-        return effects;
     }
 
     @Override
-    public void applyHealingTimeBodyPart(Player player, BodyPartEnum bodyPartEnum, float healingValue, int healingTime) {
-
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
-            return;
-
-        IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
-
-        int remainingHealingTicks = capability.getRemainingHealingTicks(bodyPartEnum);
-        float healingPerTicks = capability.getHealingPerTicks(bodyPartEnum);
-
-        float healingValuePerTick = (healingValue + remainingHealingTicks * healingPerTicks) / (float) (healingTime + remainingHealingTicks);
-
-        capability.applyHealingTime(bodyPartEnum, healingTime + remainingHealingTicks, healingValuePerTick);
+    public void hurtBodyPart(Player player, BodyPartEnum bodyPartEnum, float damageValue)
+    {
+        if (bodyPartEnum != null)
+            hurtBodyParts(player, Collections.singletonList(bodyPartEnum), damageValue);
     }
 
     @Override
-    public void healBodyPart(Player player, BodyPartEnum bodyPartEnum, float healingValue) {
-
-        if(!Config.Baked.localizedBodyDamageEnabled)
+    public void hurtBodyParts(Player player, List<BodyPartEnum> bodyParts, float damageValue)
+    {
+        if (!Config.Baked.localizedBodyDamageEnabled || bodyParts.isEmpty() || damageValue <= 0)
             return;
 
-        IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
-
-        capability.heal(bodyPartEnum, healingValue);
-    }
-
-    @Override
-    public void hurtBodyPart(Player player, BodyPartEnum bodyPartEnum, float damageValue) {
-
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
+        float threshold = getLimbDamageThreshold(player);
+        if (threshold <= 0)
             return;
 
-        IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
+        BodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
         double bodyResistance = BODY_RESISTANCE.getAttribute(player).getValue();
-        double limbResistance = bodyPartResistanceAttribute.get(bodyPartEnum).getAttribute(player).getValue();
+        Set<BodyPartEnum> immuneBodyParts = EnumSet.noneOf(BodyPartEnum.class);
+        float remainingDamage = damageValue;
+        boolean limbHit = false;
 
-        damageValue = damageValue * (float) (1 - bodyResistance - limbResistance);
+        // Each time the damage reaches the threshold, a limb loses a limb heart (or its shield)
+        while (true)
+        {
+            BodyPartEnum target = chooseHitBodyPart(player, capability, bodyParts, immuneBodyParts);
+            if (target == null)
+                break;
 
-        float remainingDamage = Math.max(0, damageValue - (capability.getBodyPartMaxHealth(bodyPartEnum) - capability.getBodyPartDamage(bodyPartEnum)));
+            double resistance = bodyResistance + bodyPartResistanceAttribute.get(target).getAttribute(player).getValue();
+            if (resistance >= 1)
+            {
+                immuneBodyParts.add(target);
+                continue;
+            }
 
-        capability.hurt(bodyPartEnum, damageValue - remainingDamage);
+            float damageNeeded = (float) (threshold / (1 - resistance));
+            if (remainingDamage < damageNeeded)
+                break;
 
-        if (remainingDamage > 0 && !bodyPartEnum.getNeighbours().isEmpty()) {
-            remainingDamage /= (float) (1 - bodyResistance - limbResistance);
-            List<BodyPartEnum> damageableBodyParts = bodyPartEnum.getNeighbours().stream().filter(bodyPart -> capability.getBodyPartHealthRatio(bodyPart) > 0).collect(Collectors.toList());
-            if (!damageableBodyParts.isEmpty()){
-                BodyPartEnum bodyPart = DamageDistributionEnum.ONE_OF.getBodyParts(player, damageableBodyParts).get(0);
-                limbResistance = bodyPartResistanceAttribute.get(bodyPart).getAttribute(player).getValue();
-                capability.hurt(bodyPart, remainingDamage * (float) (1 - bodyResistance - limbResistance));
+            remainingDamage -= damageNeeded;
+            capability.hitLimb(target);
+            limbHit = true;
+        }
+
+        if (limbHit)
+            capability.updateBrokenHearts(player);
+    }
+
+    /**
+     * Choose a random hit body part that can still be hurt. <br>
+     * If all of them are broken, the damage goes to one of their neighbours.
+     */
+    private static BodyPartEnum chooseHitBodyPart(Player player, BodyDamageCapability capability, List<BodyPartEnum> bodyParts, Set<BodyPartEnum> immuneBodyParts)
+    {
+        List<BodyPartEnum> hittableBodyParts = new ArrayList<>();
+        for (BodyPartEnum bodyPart : bodyParts)
+        {
+            if (canBeHit(capability, bodyPart, immuneBodyParts))
+                hittableBodyParts.add(bodyPart);
+        }
+
+        if (hittableBodyParts.isEmpty())
+        {
+            for (BodyPartEnum bodyPart : bodyParts)
+            {
+                for (BodyPartEnum neighbour : bodyPart.getNeighbours())
+                {
+                    if (!hittableBodyParts.contains(neighbour) && canBeHit(capability, neighbour, immuneBodyParts))
+                        hittableBodyParts.add(neighbour);
+                }
             }
         }
+
+        if (hittableBodyParts.isEmpty())
+            return null;
+
+        return hittableBodyParts.get(player.getRandom().nextInt(hittableBodyParts.size()));
+    }
+
+    private static boolean canBeHit(BodyDamageCapability capability, BodyPartEnum bodyPart, Set<BodyPartEnum> immuneBodyParts)
+    {
+        return !immuneBodyParts.contains(bodyPart) && (capability.hasLimbShield(bodyPart) || !capability.isLimbBroken(bodyPart));
     }
 
     @Override
-    public void balancedHurtBodyParts(Player player, List<BodyPartEnum> bodyParts, float damageValue) {
-
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyParts.isEmpty())
-            return;
-
-        Collections.shuffle(bodyParts);
-
-        for (BodyPartEnum bodyPart : bodyParts) {
-            hurtBodyPart(player, bodyPart, damageValue / bodyParts.size());
-        }
+    public float getLimbDamageThreshold(Player player)
+    {
+        // Broken hearts are removed from the max health first
+        double maxHealth = HealthUtil.getPlayerStableMaxHealth(player) - HealthUtil.getEffectiveBrokenHearts(player) * 2.0;
+        return (float) (Math.max(maxHealth, 0) * Config.Baked.limbDamageThreshold);
     }
 
     @Override
-    public void randomHurtBodyParts(Player player, List<BodyPartEnum> bodyParts, float damageValue) {
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyParts.isEmpty())
-            return;
-        int bodyPartIndex = bodyParts.size() == 1 ? 0 : player.getRandom().nextInt(bodyParts.size() - 1);
+    public float getHealthRatio(Player player, BodyPartEnum bodyPartEnum)
+    {
+        if (!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
+            return 1.0f;
 
-        hurtBodyPart(player, bodyParts.get(bodyPartIndex), damageValue);
+        return CapabilityUtil.getBodyDamageCapability(player).getLimbHealthRatio(bodyPartEnum);
     }
 
     @Override
-    public float getHealthRatio(Player player, BodyPartEnum bodyPartEnum) {
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
-            return 0.0f;
-
-        IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
-
-        return capability.getBodyPartHealthRatio(bodyPartEnum);
-    }
-
-    @Override
-    public float getTotalRemainingHealing(Player player, BodyPartEnum bodyPartEnum) {
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
-            return 0.0f;
-
-        IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
-
-        return capability.getRemainingHealingTicks(bodyPartEnum) * capability.getHealingPerTicks(bodyPartEnum);
-    }
-
-    @Override
-    public float getMaxHealth(Player player, BodyPartEnum bodyPartEnum) {
-        if(!Config.Baked.localizedBodyDamageEnabled || bodyPartEnum == null)
-            return 0.0f;
-
-        IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
-
-        return capability.getBodyPartMaxHealth(bodyPartEnum);
+    public boolean hasLimbPenalty(Player player, LimbPenalty penalty)
+    {
+        return Config.Baked.localizedBodyDamageEnabled && CapabilityUtil.getBodyDamageCapability(player).hasLimbPenalty(penalty);
     }
 
     @Override
     public void updatePlayerBrokenHeartAttribute(Player player)
     {
         int expectedBrokenHearts = 0;
-        if (Config.Baked.localizedBodyDamageEnabled && Config.Baked.healthOverhaulEnabled) {
-            IBodyDamageCapability capability = CapabilityUtil.getBodyDamageCapability(player);
-
-            expectedBrokenHearts = capability.getExpectedBrokenHearts();
-        }
+        if (Config.Baked.localizedBodyDamageEnabled && Config.Baked.healthOverhaulEnabled)
+            expectedBrokenHearts = CapabilityUtil.getBodyDamageCapability(player).getExpectedBrokenHearts();
 
         HealthUtil.updateBrokenHearts(player, BROKEN_HEART_ATTRIBUTE_UUID, expectedBrokenHearts);
     }

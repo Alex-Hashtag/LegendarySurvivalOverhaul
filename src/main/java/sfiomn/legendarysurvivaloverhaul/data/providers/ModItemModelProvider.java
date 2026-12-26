@@ -42,6 +42,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         canteenItem(ItemRegistry.LARGE_CANTEEN);
 
         simpleItem(ItemRegistry.PURIFIED_WATER_BOTTLE);
+        simpleItem(ItemRegistry.FRESH_WATER_BUCKET);
         simpleItem(ItemRegistry.ICE_FERN);
         simpleItem(ItemRegistry.ICE_FERN_SEEDS);
         simpleItem(ItemRegistry.ICE_FERN_GOLD);

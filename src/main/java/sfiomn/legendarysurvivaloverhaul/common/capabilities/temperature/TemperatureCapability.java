@@ -1,8 +1,8 @@
 package sfiomn.legendarysurvivaloverhaul.common.capabilities.temperature;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -11,15 +11,18 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.TickEvent.Phase;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.ITemperatureCapability;
+import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureBounds;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureEnum;
 import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
-import sfiomn.legendarysurvivaloverhaul.api.thirst.ThirstUtil;
-import sfiomn.legendarysurvivaloverhaul.common.effects.FrostbiteEffect;
-import sfiomn.legendarysurvivaloverhaul.common.effects.HeatStrokeEffect;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.BlockModifier;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.Insulation;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.TemperatureConsequence;
 import sfiomn.legendarysurvivaloverhaul.config.Config;
-import sfiomn.legendarysurvivaloverhaul.registry.MobEffectRegistry;
+import sfiomn.legendarysurvivaloverhaul.util.WorldUtil;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,6 +42,17 @@ public class TemperatureCapability implements ITemperatureCapability
 	private float targetTemp;
 	private boolean manualDirty;
 	private int packetTimer;
+    // Found by the server from the temperature, sent to the client but not saved
+    private Set<TemperatureConsequence> consequences;
+    // Last search of the source blocks: dimension, result, time, and the position of the previous tick to notice teleports
+    private static final double TELEPORT_DISTANCE_SQR = 8.0 * 8.0;
+    private ResourceKey<Level> blockInfluenceDimension;
+    private float blockInfluence;
+    private long blockInfluenceTime;
+    private ResourceKey<Level> lastTickDimension;
+    private double lastTickX;
+    private double lastTickY;
+    private double lastTickZ;
 	
 	public TemperatureCapability() 
 	{
@@ -56,6 +70,8 @@ public class TemperatureCapability implements ITemperatureCapability
 		this.targetTemp = 0;
 		this.manualDirty = false;
 		this.packetTimer = 0;
+        this.blockInfluenceDimension = null;
+        this.consequences = EnumSet.noneOf(TemperatureConsequence.class);
 	}
 	
 	@Override
@@ -142,6 +158,13 @@ public class TemperatureCapability implements ITemperatureCapability
 			return;
 		}
 
+        // The client forgets the temperature when it changes dimension
+        if (this.lastTickDimension != level.dimension())
+        {
+            this.lastTickDimension = level.dimension();
+            this.manualDirty = true;
+        }
+
 		addTemperatureTickTimer(1);
 
 		if (player.isFreezing())
@@ -149,13 +172,22 @@ public class TemperatureCapability implements ITemperatureCapability
 		else if (getFreezeTickTimer() > 0)
 			addFreezeTickTimer(-1);
 		
-		if (getTemperatureTickTimer() >= Config.Baked.tempTickTime) {
+        // Searching the blocks around the player is expensive: done on its own cadence, the rest at each temperature tick
+        int refreshInterval = Config.Baked.blockTemperatureRefreshInterval;
+        if (refreshInterval > 0 && shouldRefreshBlocks(player, level, refreshInterval))
+            refreshBlocks(player, level);
+        this.lastTickX = player.getX();
+        this.lastTickY = player.getY();
+        this.lastTickZ = player.getZ();
+
+        if (getTemperatureTickTimer() >= Config.Baked.tempTickTime)
+        {
 			setTemperatureTickTimer(0);
 
-			this.targetTemp = TemperatureUtil.getPlayerTargetTemperature(player);
-
-			if (getTemperatureLevel() != this.targetTemp) {
-				tickTemperature(getTemperatureLevel(), this.targetTemp);
+            refreshTarget(player);
+            if (getTemperatureLevel() != this.targetTemp)
+            {
+                tickTemperature(player, getTemperatureLevel(), this.targetTemp);
 			}
 
 			TemperatureEnum tempEnum = getTemperatureEnum();
@@ -164,87 +196,106 @@ public class TemperatureCapability implements ITemperatureCapability
 				LegendarySurvivalOverhaul.LOGGER.info(tempEnum + ", " + getTemperatureLevel() + " -> " + this.targetTemp);
 			}
 
-			applyDangerousEffects(player, tempEnum);
-
-			applySecondaryEffects(player, tempEnum);
+            refreshConsequences(player);
 		}
+
+        if (!this.consequences.isEmpty() && player.isAlive() && player.tickCount % TemperatureConsequence.INTERVAL == 0)
+        {
+            // The player may have become immune since the last temperature tick
+            refreshConsequences(player);
+            TemperatureConsequence.applyAll(this.consequences, player);
+        }
+    }
+
+    private void refreshTarget(Player player)
+    {
+        this.targetTemp = TemperatureBounds.clampBody(TemperatureUtil.getPlayerTargetTemperature(player), this.targetTemp);
+    }
+
+    private void refreshBlocks(Player player, Level level)
+    {
+        this.blockInfluence = BlockModifier.get().calculate(level, WorldUtil.getSidedBlockPos(level, player));
+        this.blockInfluenceTime = level.getGameTime();
+        this.blockInfluenceDimension = level.dimension();
+    }
+
+    /**
+     * @return the temperature of the blocks around the player found by the last search, NaN if it's outdated
+     * (search at each temperature tick, creative player)
+     */
+    public float getBlockInfluence(Level level)
+    {
+        long age = level.getGameTime() - this.blockInfluenceTime;
+        boolean valid = this.blockInfluenceDimension == level.dimension() && age >= 0 && age < Config.Baked.blockTemperatureRefreshInterval;
+        return valid ? this.blockInfluence : Float.NaN;
+    }
+
+    /**
+     * Players are spread over the refresh interval by their UUID. The search is also done at once when joining,
+     * after a dimension change and after a teleport, so the player doesn't keep the temperature of where he was.
+     */
+    private boolean shouldRefreshBlocks(Player player, Level level, int refreshInterval)
+    {
+        if (this.blockInfluenceDimension != level.dimension())
+            return true;
+
+        double dx = player.getX() - this.lastTickX;
+        double dy = player.getY() - this.lastTickY;
+        double dz = player.getZ() - this.lastTickZ;
+        if (dx * dx + dy * dy + dz * dz > TELEPORT_DISTANCE_SQR)
+            return true;
+
+        long phase = Math.floorMod(player.getUUID().hashCode(), refreshInterval);
+        return (level.getGameTime() + phase) % refreshInterval == 0;
 	}
 
 	@Override
-	public void tickClient(Player player, Phase phase) {
-		if(phase == TickEvent.Phase.START) {
-			return;
-		}
+    public void tickClient(Player player, Phase phase)
+    {
+        if (phase == TickEvent.Phase.START) return;
+        if (getTemperatureEnum() == TemperatureEnum.FROSTBITE && !TemperatureConsequence.isImmuneToCold(player))
+        {
+            shakePlayer(player);
+        }
+    }
 
-		if (getTemperatureEnum() == TemperatureEnum.FROSTBITE && !FrostbiteEffect.playerIsImmuneToFrost(player))
-			shakePlayer(player);
+    private void shakePlayer(Player player)
+    {
+        player.setYBodyRot(player.getYRot() + (float) (Math.cos((double) player.tickCount * 3.25D) * 1.25663706144));
+    }
+
+    private void refreshConsequences(Player player)
+    {
+        Set<TemperatureConsequence> current = TemperatureConsequence.of(player, getTemperatureLevel());
+        if (!current.equals(this.consequences))
+        {
+            this.consequences = current;
+            this.manualDirty = true;
+        }
+    }
+
+    /**
+     * @return whether the player currently suffers from a consequence of its temperature, on both sides
+     */
+    public boolean hasConsequence(TemperatureConsequence consequence)
+    {
+        return this.consequences.contains(consequence);
 	}
 
-	private void applyDangerousEffects(Player player, TemperatureEnum tempEnum) {
-		if (Config.Baked.dangerousHeatTemperature && ThirstUtil.isThirstActive(player) && tempEnum == TemperatureEnum.HEAT_STROKE) {
-			if (TemperatureEnum.HEAT_STROKE.getValue() <= getTemperatureLevel() && !HeatStrokeEffect.playerIsImmuneToHeat(player)) {
-				// Apply hyperthermia
-				if (!player.hasEffect(MobEffectRegistry.HEAT_STROKE.get()))
-					player.addEffect(new MobEffectInstance(MobEffectRegistry.HEAT_STROKE.get(), -1, 0, false, true));
-				return;
-			}
-		} else if (Config.Baked.dangerousColdTemperature && tempEnum == TemperatureEnum.FROSTBITE) {
-			if (TemperatureEnum.FROSTBITE.getValue() >= getTemperatureLevel() && !FrostbiteEffect.playerIsImmuneToFrost(player)) {
-				// Apply hypothermia.json
-				if (!player.hasEffect(MobEffectRegistry.FROSTBITE.get()))
-					player.addEffect(new MobEffectInstance(MobEffectRegistry.FROSTBITE.get(), -1, 0, false, true));
-				return;
-			}
-		}
-		if (player.hasEffect(MobEffectRegistry.HEAT_STROKE.get()))
-			player.removeEffect(MobEffectRegistry.HEAT_STROKE.get());
-		if (player.hasEffect(MobEffectRegistry.FROSTBITE.get()))
-			player.removeEffect(MobEffectRegistry.FROSTBITE.get());
-	}
-
-	private void applySecondaryEffects(Player player, TemperatureEnum tempEnum) {
-		if (Config.Baked.heatTemperatureSecondaryEffects && tempEnum == TemperatureEnum.HEAT_STROKE) {
-			if (!HeatStrokeEffect.playerIsImmuneToHeat(player)) {
-				// Apply secondary effect hyperthermia
-				if (!player.hasEffect(MobEffectRegistry.HEAT_THIRST.get()))
-					player.addEffect(new MobEffectInstance(MobEffectRegistry.HEAT_THIRST.get(), -1, 0, false, false));
-				return;
-			}
-		} else if (Config.Baked.coldTemperatureSecondaryEffects && tempEnum == TemperatureEnum.FROSTBITE) {
-			if (!FrostbiteEffect.playerIsImmuneToFrost(player)) {
-				// Apply secondary effect hypothermia
-				if (!player.hasEffect(MobEffectRegistry.COLD_HUNGER.get()))
-					player.addEffect(new MobEffectInstance(MobEffectRegistry.COLD_HUNGER.get(), -1, 0, false, false));
-				return;
-			}
-		}
-		if (player.hasEffect(MobEffectRegistry.HEAT_THIRST.get()))
-			player.removeEffect(MobEffectRegistry.HEAT_THIRST.get());
-		if (player.hasEffect(MobEffectRegistry.COLD_HUNGER.get()))
-			player.removeEffect(MobEffectRegistry.COLD_HUNGER.get());
-	}
-
-	private void shakePlayer(Player player) {
-		// PI * 0.4 = 1.25663706144
-		player.setYBodyRot(player.getYRot() + (float) (Math.cos((double) player.tickCount * 3.25D) * 1.25663706144));
+    public Set<TemperatureConsequence> getConsequences()
+    {
+        return Collections.unmodifiableSet(this.consequences);
 	}
 	
-	private void tickTemperature(float currentTemp, float destination)
+    private void tickTemperature(Player player, float currentTemp, float destination)
 	{
 		float diff = Math.abs(destination - currentTemp);
 		
-		double temperatureTowards = ((diff * (Config.Baked.maxTemperatureModification - Config.Baked.minTemperatureModification)) / (TemperatureEnum.getMax() - TemperatureEnum.getMin())) + Config.Baked.minTemperatureModification;
+        // The response is scaled by a reference difference (40 by default, the old 0-40 range), not by the storage bounds,
+        // so widening the bounds doesn't slow the body down
+        double temperatureTowards = ((diff * (Config.Baked.maxTemperatureModification - Config.Baked.minTemperatureModification)) / Config.Baked.referenceTemperatureDelta) + Config.Baked.minTemperatureModification;
 
-		temperatureTowards = Math.min(temperatureTowards, diff);
-		
-		if (currentTemp > destination)
-		{
-			addTemperatureLevel((float) -temperatureTowards);
-		}
-		else 
-		{
-			addTemperatureLevel((float) temperatureTowards);
-		}
+        this.temperature = TemperatureBounds.clampBody(Insulation.of(player).move(currentTemp, destination, temperatureTowards, Config.Baked.resistanceSlowsRecovery));
 	}
 
 	@Override
@@ -281,12 +332,14 @@ public class TemperatureCapability implements ITemperatureCapability
 	{
 		CompoundTag compound = new CompoundTag();
 		
-		compound.putFloat("temperature", this.getTemperatureLevel());
-		compound.putFloat("targettemperature", this.getTargetTemperatureLevel());
+        compound.putFloat("temperature", TemperatureBounds.clampBody(this.getTemperatureLevel()));
+        compound.putFloat("targettemperature", TemperatureBounds.clampBody(this.getTargetTemperatureLevel()));
 		compound.putInt("ticktimer", this.getTemperatureTickTimer());
 		compound.putInt("freezeticktimer", this.getFreezeTickTimer());
 		compound.putIntArray("immunities", this.getTemperatureImmunities());
 		
+        compound.putByte("consequences", (byte) TemperatureConsequence.toBits(this.consequences));
+
 		return compound;
 	}
 	
@@ -294,15 +347,19 @@ public class TemperatureCapability implements ITemperatureCapability
 	{
 		this.init();
 		if (compound.contains("temperature"))
-			this.setTemperatureLevel(compound.getFloat("temperature"));
+            this.setTemperatureLevel(TemperatureBounds.clampBody(compound.getFloat("temperature")));
 		if (compound.contains("targettemperature"))
-			this.setTargetTemperatureLevel(compound.getFloat("targettemperature"));
-		if (compound.contains("tickTimer"))
+            this.setTargetTemperatureLevel(TemperatureBounds.clampBody(compound.getFloat("targettemperature")));
+        // Written as "ticktimer", but older versions read "tickTimer"
+        if (compound.contains("ticktimer"))
+            this.setTemperatureTickTimer(compound.getInt("ticktimer"));
+        else if (compound.contains("tickTimer"))
 			this.setTemperatureTickTimer(compound.getInt("tickTimer"));
 		if (compound.contains("freezeticktimer"))
 			this.setFreezeTickTimer(compound.getInt("freezeticktimer"));
 		if (compound.contains("immunities"))
 			for (int immunityId: compound.getIntArray("immunities"))
 				this.addTemperatureImmunityId(immunityId);
+        this.consequences = TemperatureConsequence.fromBits(compound.getByte("consequences"));
 	}
 }

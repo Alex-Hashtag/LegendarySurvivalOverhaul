@@ -31,7 +31,10 @@ public class TemperatureProvider implements ICapabilityProvider, ICapabilitySeri
 	@Override
 	public CompoundTag serializeNBT()
 	{
-		return getInstance().writeNBT();
+		CompoundTag tag = getInstance().writeNBT();
+		// Only sent to the client, found again from the temperature
+		tag.remove("consequences");
+		return tag;
 	}
 
 	@Override

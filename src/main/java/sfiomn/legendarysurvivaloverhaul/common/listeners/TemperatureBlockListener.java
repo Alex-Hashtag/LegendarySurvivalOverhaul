@@ -15,8 +15,10 @@ import org.jetbrains.annotations.NotNull;
 import sfiomn.legendarysurvivaloverhaul.LegendarySurvivalOverhaul;
 import sfiomn.legendarysurvivaloverhaul.api.data.json.JsonTemperatureBlock;
 import sfiomn.legendarysurvivaloverhaul.api.data.manager.ITemperatureBlockManager;
+import sfiomn.legendarysurvivaloverhaul.common.temperature.index.TemperatureProfileRegistry;
 import sfiomn.legendarysurvivaloverhaul.network.packets.SyncTemperatureBlocksPacket;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +47,7 @@ public class TemperatureBlockListener extends SimpleJsonResourceReloadListener i
             }
         });
 
+        TemperatureProfileRegistry.invalidate();
         LegendarySurvivalOverhaul.LOGGER.info("Loaded {} temperature blocks", TEMPERATURE_BLOCKS.size());
     }
 
@@ -55,6 +58,12 @@ public class TemperatureBlockListener extends SimpleJsonResourceReloadListener i
     public static void acceptServerTemperatureBlocks(Map<ResourceLocation, List<JsonTemperatureBlock>> temperatureBlocks) {
         TEMPERATURE_BLOCKS.clear();
         TEMPERATURE_BLOCKS.putAll(temperatureBlocks);
+        TemperatureProfileRegistry.invalidate();
+    }
+
+    public static Collection<List<JsonTemperatureBlock>> getAll()
+    {
+        return TEMPERATURE_BLOCKS.values();
     }
 
     @Override
